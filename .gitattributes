@@ -1,0 +1,12 @@
+# Satır sonlarını normalize et (depoda LF, çalışma alanında platforma göre)
+* text=auto
+
+# Windows'a özgü dosyalar CRLF kalsın
+*.sln text eol=crlf
+*.ps1 text eol=crlf
+
+# İkili dosyalar
+*.png binary
+*.jpg binary
+*.ico binary
+*.db binary

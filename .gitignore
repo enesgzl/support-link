@@ -1,0 +1,33 @@
+# --- .NET ---
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.rsuser
+TestResults/
+
+# --- Veritabanı (SQLite) ---
+*.db
+*.db-shm
+*.db-wal
+
+# --- Node / Frontend ---
+node_modules/
+dist/
+dist-ssr/
+*.log
+
+# --- Yerel ortam dosyaları (gizli bilgi içerebilir) ---
+.env*.local
+appsettings.*.local.json
+
+# --- Editör / işletim sistemi ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# --- Claude Code yerel ayarları ---
+.claude/settings.local.json

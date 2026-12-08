@@ -1,0 +1,72 @@
+@host = http://localhost:5088
+@token = <login yanıtındaki token'ı buraya yapıştırın>
+@ticketId = <bilet id'si>
+
+### Yeni şirket + ilk Admin kaydı
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "companyName": "Demo Şirketi",
+  "companyCode": "DEMO",
+  "username": "admin",
+  "password": "Admin1234"
+}
+
+### Giriş
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "companyCode": "DEMO",
+  "username": "admin",
+  "password": "Admin1234"
+}
+
+### Kullanıcı ekle (Admin)
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "ayse",
+  "password": "Ayse12345",
+  "role": "User"
+}
+
+### Kullanıcıları listele (Admin)
+GET {{host}}/api/users
+Authorization: Bearer {{token}}
+
+### Bilet oluştur
+POST {{host}}/api/tickets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Ödeme sayfası açılmıyor",
+  "description": "Checkout adımında 500 hatası alıyoruz.",
+  "priority": "High"
+}
+
+### Biletleri listele (filtre + sayfalama)
+GET {{host}}/api/tickets?status=Open&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Durum güncelle (Admin)
+PATCH {{host}}/api/tickets/{{ticketId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Resolved" }
+
+### Bilet ata (Admin)
+PATCH {{host}}/api/tickets/{{ticketId}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assigneeUserId": null }
+
+### Bilet sil (Admin, soft delete)
+DELETE {{host}}/api/tickets/{{ticketId}}
+Authorization: Bearer {{token}}
