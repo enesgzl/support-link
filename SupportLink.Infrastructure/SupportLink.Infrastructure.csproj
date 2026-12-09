@@ -14,6 +14,13 @@
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="8.0.34" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
+    <!--
+      Güvenlik sabitlemesi: Api'deki Hangfire.Core, Newtonsoft.Json 11.0.1'i getiriyor (GHSA-5crp-9r3c-p9vr).
+      Api bu projeye referans verdiği için 13.0.4 daha yakın bağımlılık olarak kazanır.
+      Api'ye doğrudan eklenmedi: orada hem doğrudan hem Hangfire'dan geldiği için SDK'nın tasarım zamanı
+      paket listesinde görünmüyor ve C# Dev Kit proje yüklemesini durduruyor.
+    -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <PropertyGroup>

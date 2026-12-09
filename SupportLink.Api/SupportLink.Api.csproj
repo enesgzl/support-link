@@ -17,8 +17,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
-    <!-- Hangfire.Core, Newtonsoft.Json 11.0.1'i getiriyor (GHSA-5crp-9r3c-p9vr). Yamalı sürüme sabitlenir. -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- Newtonsoft.Json güvenlik sabitlemesi SupportLink.Infrastructure.csproj içinde (nedeni orada) -->
   </ItemGroup>
 
   <ItemGroup>
