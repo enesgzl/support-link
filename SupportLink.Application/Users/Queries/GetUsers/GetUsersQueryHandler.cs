@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SupportLink.Application.Common.Exceptions;
 using SupportLink.Application.Common.Interfaces;
+using SupportLink.Domain.Enums;
 
 namespace SupportLink.Application.Users.Queries.GetUsers;
 
@@ -25,7 +26,11 @@ public sealed class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<U
         return await _context.Users
             .AsNoTracking()
             .OrderBy(u => u.Username)
-            .Select(u => new UserDto(u.Id, u.Username, u.Role, u.IsActive, u.CreatedAt, u.LastLoginAt))
+            .Select(u => new UserDto(
+                u.Id, u.Username, u.Role, u.IsActive, u.CreatedAt, u.LastLoginAt,
+                _context.Tickets.Count(t =>
+                    (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress)
+                    && (u.Role == UserRole.Customer ? t.CreatedByUserId == u.Id : t.AssignedToUserId == u.Id))))
             .ToListAsync(cancellationToken);
     }
 }

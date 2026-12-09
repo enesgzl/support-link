@@ -15,7 +15,7 @@ namespace SupportLink.Infrastructure.Persistence.Interceptors;
 public sealed class AuditInterceptor : SaveChangesInterceptor
 {
     // Log'a asla açık halde yazılmayacak alanlar
-    private static readonly HashSet<string> SensitiveProperties = new() { nameof(User.PasswordHash) };
+    private static readonly HashSet<string> SensitiveProperties = new() { nameof(User.PasswordHash), nameof(User.SecurityStamp) };
     private const string Mask = "***";
 
     private static readonly JsonSerializerOptions JsonOptions = new()

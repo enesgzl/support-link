@@ -6,6 +6,7 @@ import { getPublicCompany } from '../api/companiesApi';
 import { getErrorMessage } from '../api/errors';
 import type { PublicCompanyDto } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { ChangePasswordDialog } from '../components/ChangePasswordDialog';
 import { PublicHeader } from '../components/PublicHeader';
 import { SkeletonRows } from '../components/Skeleton';
 import { paths } from '../routes';
@@ -23,6 +24,7 @@ export default function Portal() {
     const { session, signOut } = useAuth();
     // Yükleme sonucu hangi kod için (kod değişince yeniden "yükleniyor" olur)
     const [result, setResult] = useState<{ code: string; state: LoadState } | null>(null);
+    const [passwordOpen, setPasswordOpen] = useState(false);
     const state: LoadState = result?.code === code ? result.state : { status: 'loading' };
 
     useEffect(() => {
@@ -48,7 +50,9 @@ export default function Portal() {
     const headerActions = isCustomerHere ? (
         <>
             <span className="lp-header-user">{session.username}</span>
+            <button type="button" className="lp-btn lp-btn-quiet" onClick={() => setPasswordOpen(true)}>Şifremi değiştir</button>
             <button type="button" className="lp-btn lp-btn-quiet" onClick={signOut}>Çıkış yap</button>
+            <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </>
     ) : null;
 

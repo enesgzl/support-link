@@ -26,10 +26,13 @@
   | Kullanıcı yönetimi | ❌ | ❌ | ✅ |
 
   Biletler yalnızca destek ekibine (Admin/Agent) atanabilir.
+- **Ekip yönetimi:** Admin, Kullanıcılar sayfasında destek ekibini ve müşterileri ayrı sekmelerde görür; her kişinin açık talep sayısını izler. Kullanıcıyı pasif/aktif yapabilir, destek ekibinde rolü Agent ↔ Admin değiştirebilir, geçici şifre verebilir. Admin kendini pasif yapamaz, kendi rolünü düşüremez; şirketin son aktif admini korunur. Pasif yapılan Agent'ın açık talepleri boşa çıkar ve "Atanmamış" listesine düşer.
+- **Oturumun anında kapanması:** Her kullanıcının bir oturum damgası (SecurityStamp) vardır ve token'a yazılır. API her istekte kullanıcının aktif olduğunu ve damganın güncel olduğunu kontrol eder. Pasif yapma, rol değişikliği, geçici şifre ve şifre değişikliği damgayı yeniler; eski token'lar süresi dolmadan geçersiz olur.
+- **Şifremi değiştir:** Panelde ve müşteri portalında herkes kendi şifresini değiştirebilir; diğer cihazlardaki oturumlar kapanır.
 - **Yazışma ve iç notlar:** Müşteri ile destek ekibi bilet üzerinden yazışır. Destek ekibi müşterinin göremeyeceği iç notlar ekleyebilir. Yorumlar düzenlenemez/silinemez; kapalı bilete yorum eklenemez, müşteri çözülmüş bilete yazarsa bilet yeniden "İşlemde" olur.
 - **SLA takibi:** Önceliğe göre son tarih (Kritik 4 sa, Yüksek 24 sa, Normal 48 sa, Düşük 72 sa). Hangfire job'u süresi aşan biletleri her dakika Kritik'e yükseltir.
-- **Audit log:** Her ekleme/güncelleme/silme; kim, hangi kayıt, eski/yeni değerler ile loglanır (şifre hash'i maskelenir).
-- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30, şirket araması için dakikada 60 istek sınırı.
+- **Audit log:** Her ekleme/güncelleme/silme; kim, hangi kayıt, eski/yeni değerler ile loglanır (şifre hash'i ve oturum damgası maskelenir).
+- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register ve şifre değiştirme için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30, şirket araması için dakikada 60 istek sınırı.
 
 ## Mimari
 
@@ -94,7 +97,7 @@ npm --prefix supportlink-frontend run dev
 | `/?taraf=isletme` | Ana sayfa, işletme tarafı: şirket kaydı ve girişi (`/isletmeler` buraya yönlenir) |
 | `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
 | `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
-| `/panel/users` | Kullanıcı yönetimi ve müşteri portalı linki (Admin) |
+| `/panel/users` | Destek ekibi ve müşteriler (`?sekme=musteriler`), kullanıcı yönetimi ve müşteri portalı linki (Admin) |
 | `/destek/{kod}` | Müşteri portalı: giriş/kayıt, taleplerim (filtre ve arama adreste: `?durum=yanit&ara=fatura`) |
 | `/destek/{kod}/yeni-talep` | Müşterinin yeni talep sayfası |
 | `/destek/{kod}/talep/{id}` | Müşterinin talep detayı ve yazışma |
@@ -108,6 +111,7 @@ Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. T�
 | POST | `/api/auth/register` | Anonim | Yeni şirket + ilk Admin |
 | POST | `/api/auth/register-customer` | Anonim | Şirket koduyla müşteri kaydı (Customer) |
 | POST | `/api/auth/login` | Anonim | Şirket kodu, kullanıcı adı, şifre ile giriş |
+| POST | `/api/account/change-password` | Giriş | Kendi şifresini değiştirir; yeni token döner, diğer oturumlar kapanır |
 | GET | `/api/companies?search={metin}` | Anonim | Şirket araması: ada ya da koda göre en fazla 8 aktif şirket (kod, ad) |
 | GET | `/api/companies/{code}` | Anonim | Şirketin herkese açık bilgisi (kod, ad) |
 | GET | `/api/tickets?status=&priority=&group=&search=&sort=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri). `group`: Active, Replied, Done; `search`: başlık ya da numara; `sort`: Created, Activity |
@@ -120,9 +124,12 @@ Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. T�
 | PATCH | `/api/tickets/{id}/status` | Admin, Agent | Durum güncelle |
 | PATCH | `/api/tickets/{id}/assign` | Admin, Agent | Destek ekibinden birine ata / atamayı kaldır |
 | DELETE | `/api/tickets/{id}` | Admin | Soft delete |
-| GET | `/api/users` | Admin | Şirket kullanıcıları (müşteriler dahil) |
+| GET | `/api/users` | Admin | Şirket kullanıcıları (müşteriler dahil) ve açık talep sayıları |
 | GET | `/api/users/assignees` | Admin, Agent | Bilet atanabilecek destek ekibi |
 | POST | `/api/users` | Admin | Kullanıcı ekle |
+| PATCH | `/api/users/{id}/status` | Admin | Aktif/pasif yap; pasif kullanıcının oturumu hemen kapanır |
+| PATCH | `/api/users/{id}/role` | Admin | Destek ekibinde rol değiştir (Agent, Admin) |
+| POST | `/api/users/{id}/reset-password` | Admin | Geçici şifre ver; kullanıcının oturumları kapanır |
 
 Örnek istekler: [SupportLink.Api/SupportLink.Api.http](SupportLink.Api/SupportLink.Api.http)
 

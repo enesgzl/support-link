@@ -141,6 +141,13 @@ export interface UserDto {
     isActive: boolean;
     createdAt: string;
     lastLoginAt: string | null;
+    // Personel: üzerine atanmış açık talepler. Müşteri: açtığı açık talepler.
+    openTicketCount: number;
+}
+
+export interface ChangePasswordRequest {
+    currentPassword: string;
+    newPassword: string;
 }
 
 // Bilet yazışması. Customer'a iç notlar (isInternal) hiç gönderilmez.

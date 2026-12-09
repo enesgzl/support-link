@@ -53,7 +53,22 @@ builder.Services
             NameClaimType = AppClaimTypes.Username,
             RoleClaimType = AppClaimTypes.Role // [Authorize(Roles = "Admin")] bu claim'e bakar
         };
+
+        // Pasif yapılan ya da rolü/şifresi değişen kullanıcının eski token'ı hemen geçersiz olsun
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var validator = context.HttpContext.RequestServices.GetRequiredService<SessionValidator>();
+                if (context.Principal is null
+                    || !await validator.IsValidAsync(context.Principal, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("Oturum artık geçerli değil.");
+                }
+            }
+        };
     });
+builder.Services.AddScoped<SessionValidator>();
 builder.Services.AddAuthorization();
 
 // 5. RATE LIMITING (Login / Register kaba kuvvet koruması + herkese açık uç noktalar)

@@ -8,4 +8,5 @@ public static class AppClaimTypes
     public const string Username = "name";
     public const string Role = "role";
     public const string TenantId = "tenant_id";
+    public const string SecurityStamp = "stamp";
 }

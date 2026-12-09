@@ -1,6 +1,7 @@
 ﻿@host = http://localhost:5088
 @token = <login yanıtındaki token'ı buraya yapıştırın>
 @ticketId = <bilet id'si>
+@userId = <kullanıcı id'si>
 
 ### Yeni şirket + ilk Admin kaydı
 POST {{host}}/api/auth/register
@@ -58,6 +59,43 @@ Authorization: Bearer {{token}}
 ### Bilet atanabilecek destek ekibi (Admin/Agent)
 GET {{host}}/api/users/assignees
 Authorization: Bearer {{token}}
+
+### Kullanıcıyı pasif yap (Admin) — oturumu hemen kapanır
+PATCH {{host}}/api/users/{{userId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### Rol değiştir (Admin) — yalnızca Agent | Admin
+PATCH {{host}}/api/users/{{userId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "Admin"
+}
+
+### Geçici şifre ver (Admin)
+POST {{host}}/api/users/{{userId}}/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "newPassword": "Gecici123"
+}
+
+### Kendi şifreni değiştir — yanıtta yeni token
+POST {{host}}/api/account/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Admin1234",
+  "newPassword": "Yepyeni123"
+}
 
 ### Bilet oluştur
 POST {{host}}/api/tickets

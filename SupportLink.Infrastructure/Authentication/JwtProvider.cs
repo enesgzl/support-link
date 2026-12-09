@@ -30,6 +30,7 @@ public sealed class JwtProvider : IJwtProvider
             new(AppClaimTypes.Username, user.Username),
             new(AppClaimTypes.Role, user.Role.ToString()),
             new(AppClaimTypes.TenantId, user.TenantId.ToString()),
+            new(AppClaimTypes.SecurityStamp, user.SecurityStamp),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 

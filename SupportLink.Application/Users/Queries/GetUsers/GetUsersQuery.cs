@@ -12,4 +12,6 @@ public sealed record UserDto(
     UserRole Role,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime? LastLoginAt);
+    DateTime? LastLoginAt,
+    // Personel: üzerine atanmış açık + devam eden talep sayısı. Müşteri: açtığı açık + devam eden talep sayısı.
+    int OpenTicketCount);

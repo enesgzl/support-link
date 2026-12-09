@@ -13,6 +13,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Username).IsRequired().HasMaxLength(50);
         builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(256);
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        builder.Property(u => u.SecurityStamp).IsRequired().HasMaxLength(32);
 
         // Aynı şirkette aynı kullanıcı adı bir kez kullanılabilir
         builder.HasIndex(u => new { u.TenantId, u.Username }).IsUnique();

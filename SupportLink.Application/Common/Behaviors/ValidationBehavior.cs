@@ -4,7 +4,9 @@ using MediatR;
 namespace SupportLink.Application.Common.Behaviors;
 
 public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
+    // IRequest<TResponse> kısıtı konmaz: MediatR 12'de dönüşsüz IRequest komutları IRequest<Unit> değildir
+    // ve o kısıtla doğrulamadan sessizce atlanırlardı.
+    where TRequest : notnull
 {
     private readonly IEnumerable<IValidator<TRequest>> _validators;
 
