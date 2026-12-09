@@ -50,9 +50,9 @@ Arayüz yazı tipleri (Bricolage Grotesque başlıklar, Figtree metin) npm paket
 
 ## Gereksinimler
 
-- .NET 8 SDK
+- .NET 10 SDK
 - Node.js 20+
-- EF Core CLI (yalnızca migration için): `dotnet tool install --global dotnet-ef`
+- EF Core CLI 10 (yalnızca migration için): `dotnet tool install --global dotnet-ef --version 10.*`
 
 ## İlk Kurulum
 
