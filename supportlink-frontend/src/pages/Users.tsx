@@ -3,6 +3,7 @@ import { getErrorMessage } from '../api/errors';
 import { roleLabels, roles, type UserDto, type UserRole } from '../api/types';
 import { createUser, getUsers } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
+import { paths } from '../routes';
 import { formatDateTime } from '../utils/format';
 
 // Yalnızca Admin (ProtectedRoute requireAdmin ile korunur)
@@ -50,6 +51,9 @@ export default function Users() {
             {success && <div className="alert alert-success" role="status">{success}</div>}
 
             <div className="dashboard-grid">
+                <div className="stack">
+                {session && <PortalLinkCard companyCode={session.companyCode} />}
+
                 <div className="card card-muted">
                     <h3 className="card-title">Yeni Kullanıcı Ekle</h3>
                     <p className="card-subtitle">
@@ -81,6 +85,7 @@ export default function Users() {
                             {submitting ? 'Ekleniyor...' : 'Kullanıcıyı Ekle'}
                         </button>
                     </form>
+                </div>
                 </div>
 
                 <div className="card card-flush">
@@ -122,5 +127,37 @@ export default function Users() {
                 </div>
             </div>
         </>
+    );
+}
+
+// Müşterilerin kendi kendine kayıt olup talep açacağı portal adresi (müşterilere paylaşılır)
+function PortalLinkCard({ companyCode }: { companyCode: string }) {
+    const url = `${window.location.origin}${paths.portal(companyCode)}`;
+    const [copied, setCopied] = useState(false);
+
+    const handleCopy = async () => {
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // Pano erişimi yoksa kullanıcı linki elle seçip kopyalayabilir
+        }
+    };
+
+    return (
+        <div className="card">
+            <h3 className="card-title">Müşteri portalı linkiniz</h3>
+            <p className="card-subtitle">
+                Bu linki müşterilerinize verin. Müşteriler kendi hesaplarını açar ve taleplerini buradan iletir.
+            </p>
+            <div className="copy-row">
+                <input className="input-field" value={url} readOnly aria-label="Müşteri portalı linki"
+                    onFocus={(e) => e.target.select()} />
+                <button type="button" className="btn-secondary" onClick={handleCopy}>
+                    {copied ? 'Kopyalandı' : 'Kopyala'}
+                </button>
+            </div>
+        </div>
     );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { paths } from '../routes';
@@ -6,10 +7,12 @@ import { Logo } from './Logo';
 interface PublicHeaderProps {
     // Tanıtım sayfasındaki bölümlere kaydıran linkler (portal sayfasında gösterilmez)
     showSectionLinks?: boolean;
+    // Sağ taraftaki butonlar yerine gösterilecek içerik (müşteri portalı kendi içeriğini verir)
+    actions?: ReactNode;
 }
 
 // Giriş gerektirmeyen sayfaların üst menüsü (tanıtım sayfası, müşteri portalı)
-export function PublicHeader({ showSectionLinks = false }: PublicHeaderProps) {
+export function PublicHeader({ showSectionLinks = false, actions }: PublicHeaderProps) {
     const { session } = useAuth();
 
     return (
@@ -28,7 +31,9 @@ export function PublicHeader({ showSectionLinks = false }: PublicHeaderProps) {
                 )}
 
                 <div className="lp-header-actions">
-                    {session ? (
+                    {actions !== undefined ? actions : session?.role === 'Customer' ? (
+                        <Link to={paths.portal(session.companyCode)} className="lp-btn lp-btn-primary">Destek sayfama git</Link>
+                    ) : session ? (
                         <Link to={paths.panelTickets} className="lp-btn lp-btn-primary">Panele git</Link>
                     ) : (
                         <>

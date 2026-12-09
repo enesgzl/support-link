@@ -6,6 +6,7 @@
 
 - **Şirket kaydı:** Kayıt olan kişi yeni bir şirket oluşturur ve o şirketin ilk Admin'i olur. Destek ekibini (Agent) Admin ekler.
 - **Müşteri kaydı:** Müşteriler şirket koduyla kendi kendine hesap açar (rol her zaman Customer).
+- **Müşteri portalı:** Her şirketin `/destek/{kod}` adresinde bir destek sayfası vardır. Müşteri burada hesap açar ya da giriş yapar, talep oluşturur, taleplerini listeler ve destek ekibiyle yazışır. Admin bu linki Kullanıcılar sayfasından kopyalayıp müşterilerine verir; müşteri tanıtım sayfasına şirket kodunu yazarak da ulaşabilir. Müşteri hesabıyla panele girilmeye çalışılırsa portala yönlendirilir.
 - **Tenant izolasyonu:** EF Core global query filter ile her sorgu yalnızca token'daki şirketin verisini döndürür.
 - **Rol bazlı erişim (RBAC)**
 
@@ -71,6 +72,7 @@ npm --prefix supportlink-frontend run dev
 
 - Tanıtım sayfası: http://localhost:5173 → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
 - Yönetim paneli: http://localhost:5173/panel/login
+- Müşteri portalı: http://localhost:5173/destek/{ŞİRKET_KODU}
 - Swagger: http://localhost:5088/swagger
 - Hangfire paneli (yalnızca Development): http://localhost:5088/hangfire
 
@@ -81,7 +83,9 @@ npm --prefix supportlink-frontend run dev
 | `/` | Tanıtım sayfası |
 | `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
 | `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
-| `/panel/users` | Kullanıcı yönetimi (Admin) |
+| `/panel/users` | Kullanıcı yönetimi ve müşteri portalı linki (Admin) |
+| `/destek/{kod}` | Müşteri portalı: giriş/kayıt, yeni talep, taleplerim |
+| `/destek/{kod}/talep/{id}` | Müşterinin talep detayı ve yazışma |
 
 Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. Tüm adresler `supportlink-frontend/src/routes.ts` dosyasında tanımlıdır.
 

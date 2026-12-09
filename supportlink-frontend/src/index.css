@@ -628,3 +628,82 @@ a.btn-link { text-decoration: none; }
   .lp-section { padding: 64px 0; }
   .lp-msg { max-width: 100%; }
 }
+
+/* Dikey kart yığını (ör. kullanıcılar sayfasının sol sütunu) */
+.stack { display: flex; flex-direction: column; gap: 24px; }
+
+/* Kopyalanabilir link satırı */
+.copy-row { display: flex; gap: 8px; }
+.copy-row .input-field { font-size: 13px; min-width: 0; }
+.copy-row .btn-secondary { flex-shrink: 0; }
+
+/* Tanıtım sayfası: şirket kodu kutusu */
+.lp-code-form { margin-top: 24px; max-width: 520px; }
+.lp-code-row { display: flex; gap: 8px; }
+.lp-code-row .input-field { background: #fff; min-width: 0; }
+.lp-field-error { display: block; margin-top: 8px; font-size: 13px; color: #b91c1c; }
+
+/* =========================================================
+   Müşteri portalı (tanıtım sayfasının renk ve yazı tiplerini kullanır)
+   ========================================================= */
+.lp-header-user { font-size: 14px; font-weight: 600; color: var(--lp-slate); }
+
+.portal-band { background: #fff; border-bottom: 1px solid var(--lp-line); padding: 36px 0 32px; }
+.portal-title { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.portal-subtitle { margin-top: 8px; font-size: 16px; color: var(--lp-slate); }
+
+.portal-main { padding-top: 32px; padding-bottom: 64px; }
+
+.portal-notice { max-width: 560px; }
+.portal-notice p { margin: 10px 0 20px; font-size: 16px; line-height: 1.6; color: var(--lp-slate); }
+.portal-notice-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Giriş / kayıt */
+.portal-auth { max-width: 440px; }
+.portal-tabs { display: flex; gap: 4px; padding: 4px; background: #eef2f7; border-radius: 10px; margin-bottom: 20px; }
+.portal-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lp-slate);
+  cursor: pointer;
+}
+.portal-tab.active { background: #fff; color: var(--lp-ink); box-shadow: 0 1px 2px rgba(15, 27, 61, 0.08); }
+.portal-tab:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.45); outline-offset: 2px; }
+.portal-auth-hint { margin-bottom: 20px; }
+
+/* Ana sayfa: yeni talep + taleplerim */
+.portal-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.portal-grid > * { min-width: 0; }
+
+.portal-list { list-style: none; }
+.portal-list li + li { border-top: 1px solid var(--border); }
+.portal-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  color: inherit;
+  text-decoration: none;
+}
+.portal-list-item:hover { background: #f8fafc; }
+.portal-list-item:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.45); outline-offset: -3px; }
+.portal-list-main { min-width: 0; }
+.portal-list-title { display: block; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.portal-list-badges { display: flex; gap: 6px; flex-shrink: 0; }
+.portal-list-empty { padding: 32px 20px; text-align: center; }
+.portal-list-alert { margin: 16px 20px; }
+
+@media (max-width: 960px) {
+  .portal-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .lp-code-row, .copy-row { flex-direction: column; }
+  .portal-list-item { flex-direction: column; align-items: flex-start; }
+  .lp-header-user { display: none; }
+}

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { PublicHeader } from '../components/PublicHeader';
 import { paths } from '../routes';
@@ -55,8 +56,14 @@ const steps = [
     { title: 'Müşterilerinize linkinizi verin', text: 'Müşterileriniz şirket kodunuzla kayıt olur ve taleplerini doğrudan ekibinize iletir.' },
 ];
 
+const COMPANY_CODE_PATTERN = /^[a-zA-Z0-9-]{3,30}$/;
+
 export default function Landing() {
     const { session } = useAuth();
+    // Giriş yapmış kullanıcının gideceği yer: müşteri kendi portalına, destek ekibi panele
+    const homeLink = session?.role === 'Customer'
+        ? { to: paths.portal(session.companyCode), label: 'Destek sayfama git' }
+        : { to: paths.panelTickets, label: 'Panele git' };
 
     return (
         <div className="lp">
@@ -73,7 +80,7 @@ export default function Landing() {
                             </p>
                             <div className="lp-hero-actions">
                                 {session ? (
-                                    <Link to={paths.panelTickets} className="lp-btn lp-btn-primary lp-btn-lg">Panele git</Link>
+                                    <Link to={homeLink.to} className="lp-btn lp-btn-primary lp-btn-lg">{homeLink.label}</Link>
                                 ) : (
                                     <>
                                         <Link to={paths.panelRegister} className="lp-btn lp-btn-primary lp-btn-lg">Şirketinizi kaydedin</Link>
@@ -135,9 +142,10 @@ export default function Landing() {
                     <div className="lp-container lp-customer-note">
                         <h2 className="lp-h3">Destek talebi mi açacaksınız?</h2>
                         <p>
-                            Hizmet aldığınız şirketin size verdiği destek linkini kullanın. Talebiniz doğrudan
-                            o şirketin destek ekibine iletilir.
+                            Hizmet aldığınız şirketin size verdiği destek linkini kullanın ya da şirket kodunu yazın.
+                            Talebiniz doğrudan o şirketin destek ekibine iletilir.
                         </p>
+                        <CompanyCodeForm />
                     </div>
                 </section>
             </main>
@@ -152,6 +160,37 @@ export default function Landing() {
                 </div>
             </footer>
         </div>
+    );
+}
+
+// Müşterinin şirket koduyla o şirketin destek sayfasına (portal) gitmesi
+function CompanyCodeForm() {
+    const navigate = useNavigate();
+    const [code, setCode] = useState('');
+    const [error, setError] = useState('');
+
+    const handleSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        const trimmed = code.trim();
+        if (!COMPANY_CODE_PATTERN.test(trimmed)) {
+            setError('Şirket kodu 3-30 karakter olmalı; yalnızca harf, rakam ve "-" içerebilir.');
+            return;
+        }
+        navigate(paths.portal(trimmed.toUpperCase()));
+    };
+
+    return (
+        <form className="lp-code-form" onSubmit={handleSubmit} noValidate>
+            <label className="input-label" htmlFor="companyCodeInput">Şirket kodu</label>
+            <div className="lp-code-row">
+                <input id="companyCodeInput" className="input-field" placeholder="Örn: ACME" value={code}
+                    onChange={(e) => { setCode(e.target.value); setError(''); }}
+                    aria-invalid={!!error} aria-describedby={error ? 'companyCodeError' : undefined}
+                    autoComplete="off" maxLength={30} />
+                <button type="submit" className="lp-btn lp-btn-primary">Destek sayfasına git</button>
+            </div>
+            {error && <span id="companyCodeError" className="lp-field-error" role="alert">{error}</span>}
+        </form>
     );
 }
 

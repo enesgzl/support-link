@@ -222,7 +222,9 @@ export default function Tickets() {
                                                 <td>
                                                     <Link to={paths.ticketDetail(t.id)} className="cell-title cell-link">{t.title}</Link>
                                                     <div className="cell-description">{t.description}</div>
-                                                    <div className="cell-meta">{formatDateTime(t.createdAt)}</div>
+                                                    <div className="cell-meta">
+                                                        {isStaff && t.createdByUsername ? `${t.createdByUsername}, ` : ''}{formatDateTime(t.createdAt)}
+                                                    </div>
                                                 </td>
                                                 <td><span className={`badge priority-${t.priority}`}>{priorityLabels[t.priority]}</span></td>
                                                 <td>

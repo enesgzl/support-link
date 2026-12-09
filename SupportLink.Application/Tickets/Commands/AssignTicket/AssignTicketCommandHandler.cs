@@ -49,6 +49,6 @@ public sealed class AssignTicketCommandHandler : IRequestHandler<AssignTicketCom
         ticket.AssignedToUserId = request.AssigneeUserId;
         await _context.SaveChangesAsync(cancellationToken);
 
-        return TicketDto.From(ticket);
+        return await _context.ReadTicketDtoAsync(ticket.Id, cancellationToken);
     }
 }

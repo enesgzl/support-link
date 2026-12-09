@@ -36,6 +36,6 @@ public sealed class UpdateTicketStatusCommandHandler : IRequestHandler<UpdateTic
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return TicketDto.From(ticket);
+        return await _context.ReadTicketDtoAsync(ticket.Id, cancellationToken);
     }
 }

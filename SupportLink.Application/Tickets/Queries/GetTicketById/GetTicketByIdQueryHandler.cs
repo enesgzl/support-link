@@ -27,7 +27,7 @@ public sealed class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQue
         if (!_currentUser.IsStaff)
             query = query.Where(t => t.CreatedByUserId == _currentUser.UserId);
 
-        return await query.Select(TicketDto.Projection).FirstOrDefaultAsync(cancellationToken)
+        return await query.SelectDto(_context.Users).FirstOrDefaultAsync(cancellationToken)
                ?? throw new NotFoundException(nameof(Ticket), request.TicketId);
     }
 }

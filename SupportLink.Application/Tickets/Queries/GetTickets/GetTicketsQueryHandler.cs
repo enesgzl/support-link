@@ -38,7 +38,7 @@ public class GetTicketsQueryHandler : IRequestHandler<GetTicketsQuery, PagedResu
             .OrderByDescending(t => t.CreatedAt)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(TicketDto.Projection)
+            .SelectDto(_context.Users)
             .ToListAsync(cancellationToken);
 
         return new PagedResult<TicketDto>(items, request.Page, request.PageSize, totalCount);

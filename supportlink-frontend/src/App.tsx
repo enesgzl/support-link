@@ -4,6 +4,9 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import Portal from './pages/Portal';
+import PortalHome from './pages/PortalHome';
+import PortalTicket from './pages/PortalTicket';
 import TicketDetail from './pages/TicketDetail';
 import Tickets from './pages/Tickets';
 import Users from './pages/Users';
@@ -20,8 +23,14 @@ function App() {
                     <Route path={paths.panelLogin} element={<Login key="login" mode="login" />} />
                     <Route path={paths.panelRegister} element={<Login key="register" mode="register" />} />
 
-                    {/* Yönetim paneli: giriş yapılmış kullanıcılar */}
-                    <Route element={<ProtectedRoute />}>
+                    {/* Müşteri portalı: giriş/kayıt formunu ve oturum kontrollerini Portal düzeni yönetir */}
+                    <Route path="/destek/:code" element={<Portal />}>
+                        <Route index element={<PortalHome />} />
+                        <Route path="talep/:id" element={<PortalTicket />} />
+                    </Route>
+
+                    {/* Yönetim paneli: destek ekibi (müşteriler kendi portalına yönlendirilir) */}
+                    <Route element={<ProtectedRoute requireStaff />}>
                         <Route element={<AppLayout />}>
                             <Route path={paths.panelTickets} element={<Tickets />} />
                             <Route path="/panel/tickets/:id" element={<TicketDetail />} />

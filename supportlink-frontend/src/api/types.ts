@@ -56,6 +56,15 @@ export interface RegisterRequest extends LoginRequest {
     companyName: string;
 }
 
+// Müşterinin şirket portalından kendi kaydı (rol her zaman Customer)
+export type RegisterCustomerRequest = LoginRequest;
+
+// Portalın giriş yapmadan gösterdiği şirket bilgisi
+export interface PublicCompanyDto {
+    code: string;
+    name: string;
+}
+
 export interface TicketDto {
     id: string;
     title: string;
@@ -68,7 +77,9 @@ export interface TicketDto {
     resolvedAt: string | null;
     isSlaBreached: boolean;
     createdByUserId: string;
+    createdByUsername: string | null;
     assignedToUserId: string | null;
+    assignedToUsername: string | null;
 }
 
 export interface CreateTicketRequest {

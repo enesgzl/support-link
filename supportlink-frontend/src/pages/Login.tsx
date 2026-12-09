@@ -23,8 +23,10 @@ export default function Login({ mode }: { mode: Mode }) {
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    // Zaten giriş yapılmışsa login ekranını gösterme
-    if (session) return <Navigate to={redirectTo} replace />;
+    // Zaten giriş yapılmışsa login ekranını gösterme (müşteri kendi portalına gider)
+    if (session) {
+        return <Navigate to={session.role === 'Customer' ? paths.portal(session.companyCode) : redirectTo} replace />;
+    }
 
     const isRegister = mode === 'register';
 
@@ -44,7 +46,7 @@ export default function Login({ mode }: { mode: Mode }) {
                 : await login({ companyCode, username, password });
 
             signIn(response);
-            navigate(redirectTo, { replace: true });
+            navigate(response.role === 'Customer' ? paths.portal(response.companyCode) : redirectTo, { replace: true });
         } catch (err) {
             setError(getErrorMessage(err, isRegister ? 'Kayıt sırasında hata oluştu.' : 'Giriş başarısız.'));
         } finally {

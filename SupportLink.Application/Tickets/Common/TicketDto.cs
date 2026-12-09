@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using SupportLink.Domain.Entities;
 using SupportLink.Domain.Enums;
 
@@ -17,26 +16,31 @@ public sealed record TicketDto(
     DateTime? ResolvedAt,
     bool IsSlaBreached,
     Guid CreatedByUserId,
-    Guid? AssignedToUserId)
+    string? CreatedByUsername,
+    Guid? AssignedToUserId,
+    string? AssignedToUsername);
+
+public static class TicketDtoQueries
 {
-    // EF Core sorgusunda SQL'e çevrilebilen projeksiyon
-    public static readonly Expression<Func<Ticket, TicketDto>> Projection = t => new TicketDto(
-        t.Id,
-        t.Title,
-        t.Description,
-        t.Priority,
-        t.Status,
-        t.CreatedAt,
-        t.UpdatedAt,
-        t.SlaDeadline,
-        t.ResolvedAt,
-        (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress)
-            && t.SlaDeadline != null && t.SlaDeadline < DateTime.UtcNow,
-        t.CreatedByUserId,
-        t.AssignedToUserId);
-
-    private static readonly Func<Ticket, TicketDto> Map = Projection.Compile();
-
-    // Bellekteki bir entity'yi DTO'ya çevirir (komutlardan sonra dönüş için)
-    public static TicketDto From(Ticket ticket) => Map(ticket);
+    // Bileti DTO'ya çeviren, SQL'e çevrilebilen projeksiyon.
+    // Kullanıcı adları alt sorguyla okunur; Users üzerindeki tenant filtresi alt sorguya da uygulanır.
+    public static IQueryable<TicketDto> SelectDto(this IQueryable<Ticket> tickets, IQueryable<User> users) =>
+        tickets.Select(t => new TicketDto(
+            t.Id,
+            t.Title,
+            t.Description,
+            t.Priority,
+            t.Status,
+            t.CreatedAt,
+            t.UpdatedAt,
+            t.SlaDeadline,
+            t.ResolvedAt,
+            (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress)
+                && t.SlaDeadline != null && t.SlaDeadline < DateTime.UtcNow,
+            t.CreatedByUserId,
+            users.Where(u => u.Id == t.CreatedByUserId).Select(u => u.Username).FirstOrDefault(),
+            t.AssignedToUserId,
+            t.AssignedToUserId == null
+                ? null
+                : users.Where(u => u.Id == t.AssignedToUserId).Select(u => u.Username).FirstOrDefault()));
 }
