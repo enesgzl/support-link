@@ -1,7 +1,13 @@
 import api from './axiosInstance';
-import type { CreateUserRequest, UserDto } from './types';
+import type { AssigneeDto, CreateUserRequest, UserDto } from './types';
 
-// Yalnızca Admin
+// Destek ekibi (Admin + Agent): bilet atama listesi
+export async function getAssignees(): Promise<AssigneeDto[]> {
+    const { data } = await api.get<AssigneeDto[]>('/users/assignees');
+    return data;
+}
+
+// Aşağıdakiler yalnızca Admin
 
 export async function getUsers(): Promise<UserDto[]> {
     const { data } = await api.get<UserDto[]>('/users');

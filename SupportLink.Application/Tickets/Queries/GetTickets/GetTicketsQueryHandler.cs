@@ -22,8 +22,8 @@ public class GetTicketsQueryHandler : IRequestHandler<GetTicketsQuery, PagedResu
         // Global Query Filter sadece isteği atan şirketin biletlerini getirir.
         var query = _context.Tickets.AsNoTracking();
 
-        // RBAC: User rolü yalnızca kendi açtığı biletleri görür, Admin şirketin tüm biletlerini görür.
-        if (!_currentUser.IsAdmin)
+        // RBAC: Customer yalnızca kendi açtığı biletleri görür, destek ekibi (Admin/Agent) şirketin tüm biletlerini görür.
+        if (!_currentUser.IsStaff)
             query = query.Where(t => t.CreatedByUserId == _currentUser.UserId);
 
         if (request.Status.HasValue)

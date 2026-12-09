@@ -24,7 +24,9 @@ public sealed class CurrentUser : ICurrentUser
     public UserRole Role =>
         Enum.TryParse<UserRole>(Principal?.FindFirst(AppClaimTypes.Role)?.Value, out var role) && Enum.IsDefined(role)
             ? role
-            : UserRole.User;
+            : UserRole.Customer; // Rol okunamazsa en düşük yetki
 
     public bool IsAdmin => Role == UserRole.Admin;
+
+    public bool IsStaff => Role is UserRole.Admin or UserRole.Agent;
 }

@@ -10,7 +10,7 @@ public class User : BaseEntity, ITenantEntity
     public string PasswordHash { get; set; } = string.Empty;
 
     // RBAC için rol bilgisi
-    public UserRole Role { get; set; } = UserRole.User;
+    public UserRole Role { get; set; } = UserRole.Customer;
 
     public bool IsActive { get; set; } = true;
     public DateTime? LastLoginAt { get; set; }

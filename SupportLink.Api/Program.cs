@@ -56,7 +56,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// 5. RATE LIMITING (Login / Register kaba kuvvet koruması)
+// 5. RATE LIMITING (Login / Register kaba kuvvet koruması + herkese açık uç noktalar)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -66,6 +66,18 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // Portal sayfaları şirket bilgisini sık okur; daha gevşek ama şirket kodlarının
+    // toplu taranmasını zorlaştıracak bir sınır
+    options.AddPolicy(RateLimitPolicies.Public, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

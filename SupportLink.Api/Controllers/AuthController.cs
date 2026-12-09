@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SupportLink.Api.Services;
 using SupportLink.Application.Auth.Commands.Login;
 using SupportLink.Application.Auth.Commands.Register;
+using SupportLink.Application.Auth.Commands.RegisterCustomer;
 using SupportLink.Application.Auth.Common;
 
 namespace SupportLink.Api.Controllers;
@@ -28,6 +29,17 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterCommand command, CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(command, cancellationToken));
+    }
+
+    /// <summary>Müşterinin bir şirketin destek portalından kendi kendine hesap açması (rol: Customer).</summary>
+    [HttpPost("register-customer")]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AuthResponse>> RegisterCustomer([FromBody] RegisterCustomerCommand command, CancellationToken cancellationToken)
     {
         return Ok(await _sender.Send(command, cancellationToken));
     }

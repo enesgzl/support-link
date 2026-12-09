@@ -8,5 +8,10 @@ public interface ICurrentUser
 {
     Guid UserId { get; }
     UserRole Role { get; }
+
+    // Şirket yöneticisi
     bool IsAdmin { get; }
+
+    // Destek ekibi (Admin veya Agent): şirketin tüm biletlerini görür ve yönetir
+    bool IsStaff { get; }
 }

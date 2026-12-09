@@ -13,6 +13,19 @@ Content-Type: application/json
   "password": "Admin1234"
 }
 
+### Şirketin herkese açık bilgisi (portal için, giriş gerekmez)
+GET {{host}}/api/companies/DEMO
+
+### Müşterinin şirket portalından kendi kendine kaydı (rol: Customer)
+POST {{host}}/api/auth/register-customer
+Content-Type: application/json
+
+{
+  "companyCode": "DEMO",
+  "username": "musteri1",
+  "password": "Musteri123"
+}
+
 ### Giriş
 POST {{host}}/api/auth/login
 Content-Type: application/json
@@ -23,7 +36,7 @@ Content-Type: application/json
   "password": "Admin1234"
 }
 
-### Kullanıcı ekle (Admin)
+### Kullanıcı ekle (Admin) — rol: Customer | Agent | Admin
 POST {{host}}/api/users
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -31,11 +44,15 @@ Content-Type: application/json
 {
   "username": "ayse",
   "password": "Ayse12345",
-  "role": "User"
+  "role": "Agent"
 }
 
 ### Kullanıcıları listele (Admin)
 GET {{host}}/api/users
+Authorization: Bearer {{token}}
+
+### Bilet atanabilecek destek ekibi (Admin/Agent)
+GET {{host}}/api/users/assignees
 Authorization: Bearer {{token}}
 
 ### Bilet oluştur
@@ -53,14 +70,14 @@ Content-Type: application/json
 GET {{host}}/api/tickets?status=Open&page=1&pageSize=20
 Authorization: Bearer {{token}}
 
-### Durum güncelle (Admin)
+### Durum güncelle (Admin/Agent)
 PATCH {{host}}/api/tickets/{{ticketId}}/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "Resolved" }
 
-### Bilet ata (Admin)
+### Bilet ata (Admin/Agent; yalnızca Admin/Agent rolündeki birine)
 PATCH {{host}}/api/tickets/{{ticketId}}/assign
 Authorization: Bearer {{token}}
 Content-Type: application/json

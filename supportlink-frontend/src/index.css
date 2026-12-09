@@ -163,7 +163,8 @@ body {
 
 /* Rol */
 .role-Admin { background: #ede9fe; color: #5b21b6; }
-.role-User { background: #f1f5f9; color: #475569; }
+.role-Agent { background: #e0f2fe; color: #075985; }
+.role-Customer { background: #f1f5f9; color: #475569; }
 
 .sla-breached { background: #fee2e2; color: #991b1b; }
 

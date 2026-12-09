@@ -3,7 +3,7 @@
 
 export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Critical';
 export type TicketStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed';
-export type UserRole = 'User' | 'Admin';
+export type UserRole = 'Customer' | 'Agent' | 'Admin';
 
 export const priorityLabels: Record<TicketPriority, string> = {
     Low: 'Düşük',
@@ -27,7 +27,8 @@ export const statusLabels: Record<TicketStatus, string> = {
 };
 
 export const roleLabels: Record<UserRole, string> = {
-    User: 'Kullanıcı',
+    Customer: 'Müşteri',
+    Agent: 'Destek Uzmanı',
     Admin: 'Yönetici',
 };
 
@@ -98,6 +99,14 @@ export interface UserDto {
     isActive: boolean;
     createdAt: string;
     lastLoginAt: string | null;
+}
+
+// Bilet atanabilecek destek ekibi (Admin + Agent)
+export interface AssigneeDto {
+    id: string;
+    username: string;
+    role: UserRole;
+    isActive: boolean;
 }
 
 export interface CreateUserRequest {

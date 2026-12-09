@@ -1,17 +1,26 @@
 # SupportLink
 
-Çok kiracılı (multi-tenant) B2B destek bileti yönetim sistemi. Her şirket kendi verisini izole biçimde görür; şirket içinde **Yönetici (Admin)** ve **Kullanıcı (User)** rolleri vardır.
+Çok kiracılı (multi-tenant) B2B destek bileti yönetim sistemi. Her şirket kendi verisini izole biçimde görür; şirket içinde **Yönetici (Admin)**, **Destek Uzmanı (Agent)** ve **Müşteri (Customer)** rolleri vardır.
 
 ## Özellikler
 
-- **Şirket kaydı:** Kayıt olan kişi yeni bir şirket oluşturur ve o şirketin ilk Admin'i olur. Diğer kullanıcıları Admin ekler.
+- **Şirket kaydı:** Kayıt olan kişi yeni bir şirket oluşturur ve o şirketin ilk Admin'i olur. Destek ekibini (Agent) Admin ekler.
+- **Müşteri kaydı:** Müşteriler şirket koduyla kendi kendine hesap açar (rol her zaman Customer).
 - **Tenant izolasyonu:** EF Core global query filter ile her sorgu yalnızca token'daki şirketin verisini döndürür.
 - **Rol bazlı erişim (RBAC)**
-  - *User:* bilet açar, yalnızca kendi biletlerini görür.
-  - *Admin:* şirketin tüm biletlerini görür; durum günceller, atama yapar, siler (soft delete), kullanıcı ekler.
+
+  | İşlem | Customer | Agent | Admin |
+  |---|:-:|:-:|:-:|
+  | Bilet açma, kendi biletlerini görme | ✅ | ✅ | ✅ |
+  | Şirketin tüm biletlerini görme | ❌ | ✅ | ✅ |
+  | Durum güncelleme, atama | ❌ | ✅ | ✅ |
+  | Bilet silme (soft delete) | ❌ | ❌ | ✅ |
+  | Kullanıcı yönetimi | ❌ | ❌ | ✅ |
+
+  Biletler yalnızca destek ekibine (Admin/Agent) atanabilir.
 - **SLA takibi:** Önceliğe göre son tarih (Kritik 4 sa, Yüksek 24 sa, Normal 48 sa, Düşük 72 sa). Hangfire job'u süresi aşan biletleri her dakika Kritik'e yükseltir.
 - **Audit log:** Her ekleme/güncelleme/silme; kim, hangi kayıt, eski/yeni değerler ile loglanır (şifre hash'i maskelenir).
-- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5 istek sınırı.
+- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30 istek sınırı.
 
 ## Mimari
 
@@ -68,14 +77,17 @@ npm --prefix supportlink-frontend run dev
 | Metot | Yol | Yetki | Açıklama |
 |---|---|---|---|
 | POST | `/api/auth/register` | Anonim | Yeni şirket + ilk Admin |
+| POST | `/api/auth/register-customer` | Anonim | Şirket koduyla müşteri kaydı (Customer) |
 | POST | `/api/auth/login` | Anonim | Şirket kodu, kullanıcı adı, şifre ile giriş |
-| GET | `/api/tickets?status=&priority=&page=&pageSize=` | Giriş | Bilet listesi (User: kendi biletleri) |
+| GET | `/api/companies/{code}` | Anonim | Şirketin herkese açık bilgisi (kod, ad) |
+| GET | `/api/tickets?status=&priority=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri) |
 | GET | `/api/tickets/{id}` | Giriş | Bilet detayı |
 | POST | `/api/tickets` | Giriş | Bilet oluştur |
-| PATCH | `/api/tickets/{id}/status` | Admin | Durum güncelle |
-| PATCH | `/api/tickets/{id}/assign` | Admin | Kullanıcıya ata / atamayı kaldır |
+| PATCH | `/api/tickets/{id}/status` | Admin, Agent | Durum güncelle |
+| PATCH | `/api/tickets/{id}/assign` | Admin, Agent | Destek ekibinden birine ata / atamayı kaldır |
 | DELETE | `/api/tickets/{id}` | Admin | Soft delete |
-| GET | `/api/users` | Admin | Şirket kullanıcıları |
+| GET | `/api/users` | Admin | Şirket kullanıcıları (müşteriler dahil) |
+| GET | `/api/users/assignees` | Admin, Agent | Bilet atanabilecek destek ekibi |
 | POST | `/api/users` | Admin | Kullanıcı ekle |
 
 Örnek istekler: [SupportLink.Api/SupportLink.Api.http](SupportLink.Api/SupportLink.Api.http)

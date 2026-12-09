@@ -21,7 +21,7 @@ public sealed class UpdateTicketStatusCommandHandler : IRequestHandler<UpdateTic
 
     public async Task<TicketDto> Handle(UpdateTicketStatusCommand request, CancellationToken cancellationToken)
     {
-        if (!_currentUser.IsAdmin)
+        if (!_currentUser.IsStaff)
             throw new ForbiddenException();
 
         var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == request.TicketId, cancellationToken)

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SupportLink.Api.Services;
 using SupportLink.Application.Common.Models;
 using SupportLink.Application.Tickets.Commands.AssignTicket;
 using SupportLink.Application.Tickets.Commands.CreateTicket;
@@ -18,8 +19,6 @@ namespace SupportLink.Api.Controllers;
 [Authorize]
 public class TicketsController : ControllerBase
 {
-    private const string AdminOnly = nameof(UserRole.Admin);
-
     private readonly ISender _sender;
 
     public TicketsController(ISender sender)
@@ -27,7 +26,7 @@ public class TicketsController : ControllerBase
         _sender = sender;
     }
 
-    /// <summary>Biletleri listeler. User yalnızca kendi biletlerini, Admin şirketin tüm biletlerini görür.</summary>
+    /// <summary>Biletleri listeler. Customer yalnızca kendi biletlerini, destek ekibi (Admin/Agent) şirketin tüm biletlerini görür.</summary>
     [HttpGet]
     [ProducesResponseType<PagedResult<TicketDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<TicketDto>>> GetAll([FromQuery] GetTicketsQuery query, CancellationToken cancellationToken)
@@ -54,7 +53,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
-    [Authorize(Roles = AdminOnly)]
+    [Authorize(Roles = AuthorizationRoles.Staff)]
     [ProducesResponseType<TicketDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TicketDto>> UpdateStatus(Guid id, [FromBody] UpdateTicketStatusRequest request, CancellationToken cancellationToken)
@@ -63,7 +62,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/assign")]
-    [Authorize(Roles = AdminOnly)]
+    [Authorize(Roles = AuthorizationRoles.Staff)]
     [ProducesResponseType<TicketDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TicketDto>> Assign(Guid id, [FromBody] AssignTicketRequest request, CancellationToken cancellationToken)
@@ -72,7 +71,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = AdminOnly)]
+    [Authorize(Roles = AuthorizationRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)

@@ -3,9 +3,9 @@ import { getErrorMessage } from '../api/errors';
 import { assignTicket, createTicket, deleteTicket, getTickets, updateTicketStatus } from '../api/ticketsApi';
 import {
     priorities, priorityHints, priorityLabels, statuses, statusLabels,
-    type PagedResult, type TicketDto, type TicketPriority, type TicketStatus, type UserDto,
+    type AssigneeDto, type PagedResult, type TicketDto, type TicketPriority, type TicketStatus,
 } from '../api/types';
-import { getUsers } from '../api/usersApi';
+import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
 import { formatDateTime } from '../utils/format';
 
@@ -19,7 +19,7 @@ interface Stats {
 }
 
 export default function Tickets() {
-    const { isAdmin } = useAuth();
+    const { isAdmin, isStaff } = useAuth();
 
     // Liste, filtre ve sayfalama
     const [data, setData] = useState<PagedResult<TicketDto> | null>(null);
@@ -28,7 +28,7 @@ export default function Tickets() {
     const [page, setPage] = useState(1);
     const [reloadKey, setReloadKey] = useState(0);
     const [stats, setStats] = useState<Stats | null>(null);
-    const [users, setUsers] = useState<UserDto[]>([]);
+    const [users, setUsers] = useState<AssigneeDto[]>([]);
     const [busyId, setBusyId] = useState<string | null>(null);
 
     // Yeni bilet formu
@@ -70,15 +70,15 @@ export default function Tickets() {
         return () => { cancelled = true; };
     }, [reloadKey]);
 
-    // Admin: atama listesi için şirket kullanıcıları
+    // Destek ekibi: atama listesi (yalnızca Admin/Agent; müşteriler listelenmez)
     useEffect(() => {
-        if (!isAdmin) return;
+        if (!isStaff) return;
         let cancelled = false;
-        getUsers()
+        getAssignees()
             .then((result) => { if (!cancelled) setUsers(result); })
             .catch(() => { /* Atama listesi boş kalır */ });
         return () => { cancelled = true; };
-    }, [isAdmin]);
+    }, [isStaff]);
 
     const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.username])), [users]);
 
@@ -131,7 +131,7 @@ export default function Tickets() {
         setPage(1);
     };
 
-    const columnCount = isAdmin ? 6 : 4;
+    const columnCount = 4 + (isStaff ? 1 : 0) + (isAdmin ? 1 : 0);
 
     return (
         <>
@@ -173,7 +173,7 @@ export default function Tickets() {
                 {/* SAĞ SÜTUN: İstatistikler ve Tablo */}
                 <div>
                     <div className="stats-grid">
-                        <StatCard label={isAdmin ? 'Toplam Talep' : 'Taleplerim'} value={stats?.total} />
+                        <StatCard label={isStaff ? 'Toplam Talep' : 'Taleplerim'} value={stats?.total} />
                         <StatCard label="Açık" value={stats?.open} tone="primary" />
                         <StatCard label="İşlemde" value={stats?.inProgress} tone="warning" />
                         <StatCard label="Kritik Seviye" value={stats?.critical} tone="danger" />
@@ -181,7 +181,7 @@ export default function Tickets() {
 
                     <div className="card card-flush">
                         <div className="table-toolbar">
-                            <h3 className="card-title">{isAdmin ? 'Şirket Talepleri' : 'Taleplerim'}</h3>
+                            <h3 className="card-title">{isStaff ? 'Şirket Talepleri' : 'Taleplerim'}</h3>
                             <div className="filters">
                                 <select className="select-field select-sm" aria-label="Durum filtresi" value={statusFilter}
                                     onChange={(e) => changeFilter(() => setStatusFilter(e.target.value as TicketStatus | ''))}>
@@ -204,7 +204,7 @@ export default function Tickets() {
                                         <th>Öncelik</th>
                                         <th>Durum</th>
                                         <th>SLA</th>
-                                        {isAdmin && <th>Atanan</th>}
+                                        {isStaff && <th>Atanan</th>}
                                         {isAdmin && <th aria-label="İşlemler" />}
                                     </tr>
                                 </thead>
@@ -223,7 +223,7 @@ export default function Tickets() {
                                                 </td>
                                                 <td><span className={`badge priority-${t.priority}`}>{priorityLabels[t.priority]}</span></td>
                                                 <td>
-                                                    {isAdmin ? (
+                                                    {isStaff ? (
                                                         <select className="select-field select-sm" aria-label="Durumu değiştir"
                                                             value={t.status} disabled={busyId === t.id}
                                                             onChange={(e) => handleStatusChange(t, e.target.value as TicketStatus)}>
@@ -234,7 +234,7 @@ export default function Tickets() {
                                                     )}
                                                 </td>
                                                 <td><SlaCell ticket={t} /></td>
-                                                {isAdmin && (
+                                                {isStaff && (
                                                     <td>
                                                         <select className="select-field select-sm" aria-label="Bileti ata"
                                                             value={t.assignedToUserId ?? ''} disabled={busyId === t.id}

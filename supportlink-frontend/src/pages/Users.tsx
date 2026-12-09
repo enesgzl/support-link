@@ -14,7 +14,7 @@ export default function Users() {
 
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState<UserRole>('User');
+    const [role, setRole] = useState<UserRole>('Agent');
     const [submitting, setSubmitting] = useState(false);
 
     const [error, setError] = useState('');
@@ -35,7 +35,7 @@ export default function Users() {
         try {
             await createUser({ username, password, role });
             setSuccess(`"${username.trim().toLowerCase()}" kullanıcısı eklendi. Şirket kodu: ${session?.companyCode}`);
-            setUsername(''); setPassword(''); setRole('User');
+            setUsername(''); setPassword(''); setRole('Agent');
             setReloadKey((k) => k + 1);
         } catch (err) {
             setError(getErrorMessage(err, 'Kullanıcı eklenemedi.'));

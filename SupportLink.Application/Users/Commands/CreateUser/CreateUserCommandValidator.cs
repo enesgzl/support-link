@@ -9,6 +9,6 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
     {
         RuleFor(x => x.Username).ValidUsername();
         RuleFor(x => x.Password).StrongPassword();
-        RuleFor(x => x.Role).IsInEnum().WithMessage("Rol sadece 'User' veya 'Admin' olabilir.");
+        RuleFor(x => x.Role).IsInEnum().WithMessage("Rol sadece 'Customer', 'Agent' veya 'Admin' olabilir.");
     }
 }

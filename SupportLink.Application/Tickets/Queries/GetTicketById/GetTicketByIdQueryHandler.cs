@@ -22,9 +22,9 @@ public sealed class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQue
     {
         var query = _context.Tickets.AsNoTracking().Where(t => t.Id == request.TicketId);
 
-        // User başkasının biletini açmaya çalışırsa 403 yerine 404 döner;
+        // Customer başkasının biletini açmaya çalışırsa 403 yerine 404 döner;
         // böylece bilet Id'lerinin var olup olmadığı dışarı sızmaz.
-        if (!_currentUser.IsAdmin)
+        if (!_currentUser.IsStaff)
             query = query.Where(t => t.CreatedByUserId == _currentUser.UserId);
 
         return await query.Select(TicketDto.Projection).FirstOrDefaultAsync(cancellationToken)

@@ -23,7 +23,7 @@ public sealed class AssignTicketCommandHandler : IRequestHandler<AssignTicketCom
 
     public async Task<TicketDto> Handle(AssignTicketCommand request, CancellationToken cancellationToken)
     {
-        if (!_currentUser.IsAdmin)
+        if (!_currentUser.IsStaff)
             throw new ForbiddenException();
 
         var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == request.TicketId, cancellationToken)
@@ -31,10 +31,12 @@ public sealed class AssignTicketCommandHandler : IRequestHandler<AssignTicketCom
 
         if (request.AssigneeUserId is Guid assigneeId)
         {
-            // Atanan kişi aynı şirkette ve aktif olmalı
+            // Atanan kişi aynı şirkette, aktif ve destek ekibinden (Admin/Agent) olmalı; müşteriye bilet atanamaz
             var tenantId = _tenantProvider.TenantId;
             var assigneeExists = await _context.Users.AnyAsync(
-                u => u.Id == assigneeId && u.TenantId == tenantId && u.IsActive, cancellationToken);
+                u => u.Id == assigneeId && u.TenantId == tenantId && u.IsActive
+                     && (u.Role == UserRole.Admin || u.Role == UserRole.Agent),
+                cancellationToken);
 
             if (!assigneeExists)
                 throw new NotFoundException(nameof(User), assigneeId);
