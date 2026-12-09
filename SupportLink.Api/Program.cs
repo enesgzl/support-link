@@ -81,6 +81,17 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+
+    // Şirket araması: kullanıcı yazdıkça istek gider; ad listesinin toplu çekilmesini yavaşlatacak kadar sıkı
+    options.AddPolicy(RateLimitPolicies.Search, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 
 // 6. HANGFIRE (ARKA PLAN GÖREVLERİ)

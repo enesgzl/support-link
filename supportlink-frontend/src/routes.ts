@@ -1,6 +1,7 @@
 // Uygulamadaki tüm adresler tek yerde (adres değişirse yalnızca burası güncellenir)
 export const paths = {
     home: '/',
+    business: '/isletmeler',
     panelLogin: '/panel/login',
     panelRegister: '/panel/register',
     panelTickets: '/panel/tickets',

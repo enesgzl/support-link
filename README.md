@@ -6,6 +6,7 @@
 
 - **Şirket kaydı:** Kayıt olan kişi yeni bir şirket oluşturur ve o şirketin ilk Admin'i olur. Destek ekibini (Agent) Admin ekler.
 - **Müşteri kaydı:** Müşteriler şirket koduyla kendi kendine hesap açar (rol her zaman Customer).
+- **Şirket araması:** Ana sayfa müşteriye yöneliktir: müşteri şirketin adını (ya da kodunu) yazar, önerilerden seçip o şirketin destek sayfasına geçer. Arama Türkçe karakterlere duyarsızdır ("isik" → "IŞIK Elektrik"); yalnızca aktif şirketlerin adı ve kodu, en fazla 8 sonuç döner. Şirketlere yönelik tanıtım `/isletmeler` sayfasındadır.
 - **Müşteri portalı:** Her şirketin `/destek/{kod}` adresinde bir destek sayfası vardır. Müşteri burada hesap açar ya da giriş yapar, talep oluşturur, taleplerini listeler ve destek ekibiyle yazışır. Admin bu linki Kullanıcılar sayfasından kopyalayıp müşterilerine verir; müşteri tanıtım sayfasına şirket kodunu yazarak da ulaşabilir. Müşteri hesabıyla panele girilmeye çalışılırsa portala yönlendirilir.
 - **Tenant izolasyonu:** EF Core global query filter ile her sorgu yalnızca token'daki şirketin verisini döndürür.
 - **Rol bazlı erişim (RBAC)**
@@ -22,7 +23,7 @@
 - **Yazışma ve iç notlar:** Müşteri ile destek ekibi bilet üzerinden yazışır. Destek ekibi müşterinin göremeyeceği iç notlar ekleyebilir. Yorumlar düzenlenemez/silinemez; kapalı bilete yorum eklenemez, müşteri çözülmüş bilete yazarsa bilet yeniden "İşlemde" olur.
 - **SLA takibi:** Önceliğe göre son tarih (Kritik 4 sa, Yüksek 24 sa, Normal 48 sa, Düşük 72 sa). Hangfire job'u süresi aşan biletleri her dakika Kritik'e yükseltir.
 - **Audit log:** Her ekleme/güncelleme/silme; kim, hangi kayıt, eski/yeni değerler ile loglanır (şifre hash'i maskelenir).
-- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30 istek sınırı.
+- **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30, şirket araması için dakikada 60 istek sınırı.
 
 ## Mimari
 
@@ -70,7 +71,8 @@ dotnet run --project SupportLink.Api --launch-profile http
 npm --prefix supportlink-frontend run dev
 ```
 
-- Tanıtım sayfası: http://localhost:5173 → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
+- Ana sayfa (müşteri şirket araması): http://localhost:5173
+- İşletmeler sayfası: http://localhost:5173/isletmeler → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
 - Yönetim paneli: http://localhost:5173/panel/login
 - Müşteri portalı: http://localhost:5173/destek/{ŞİRKET_KODU}
 - Swagger: http://localhost:5088/swagger
@@ -80,7 +82,8 @@ npm --prefix supportlink-frontend run dev
 
 | Adres | Sayfa |
 |---|---|
-| `/` | Tanıtım sayfası |
+| `/` | Müşteri ana sayfası: şirket araması |
+| `/isletmeler` | İşletmelere yönelik tanıtım ve şirket kaydı |
 | `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
 | `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
 | `/panel/users` | Kullanıcı yönetimi ve müşteri portalı linki (Admin) |
@@ -96,6 +99,7 @@ Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. T�
 | POST | `/api/auth/register` | Anonim | Yeni şirket + ilk Admin |
 | POST | `/api/auth/register-customer` | Anonim | Şirket koduyla müşteri kaydı (Customer) |
 | POST | `/api/auth/login` | Anonim | Şirket kodu, kullanıcı adı, şifre ile giriş |
+| GET | `/api/companies?search={metin}` | Anonim | Şirket araması: ada ya da koda göre en fazla 8 aktif şirket (kod, ad) |
 | GET | `/api/companies/{code}` | Anonim | Şirketin herkese açık bilgisi (kod, ad) |
 | GET | `/api/tickets?status=&priority=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri) |
 | GET | `/api/tickets/{id}` | Giriş | Bilet detayı |

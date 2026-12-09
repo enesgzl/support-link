@@ -12,6 +12,7 @@ public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
 
         builder.Property(t => t.Name).IsRequired().HasMaxLength(100);
         builder.Property(t => t.Code).IsRequired().HasMaxLength(30);
+        builder.Property(t => t.SearchName).IsRequired().HasMaxLength(100);
         builder.Property(t => t.ApiKey).IsRequired().HasMaxLength(64);
 
         // Login'de şirket kodu ile arama yapıldığı için hem benzersiz hem indeksli

@@ -7,4 +7,7 @@ public static class RateLimitPolicies
 
     // Giriş gerektirmeyen herkese açık uç noktalar (şirket bilgisi): IP başına dakikada 30 istek
     public const string Public = "public";
+
+    // Ana sayfadaki şirket araması (yazdıkça istek atar): IP başına dakikada 60 istek
+    public const string Search = "search";
 }

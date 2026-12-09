@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
+import Business from './pages/Business';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Portal from './pages/Portal';
@@ -19,6 +20,7 @@ function App() {
                 <Routes>
                     {/* Herkese açık */}
                     <Route path={paths.home} element={<Landing />} />
+                    <Route path={paths.business} element={<Business />} />
                     {/* key: giriş ↔ kayıt arasında geçince form durumu sıfırlansın */}
                     <Route path={paths.panelLogin} element={<Login key="login" mode="login" />} />
                     <Route path={paths.panelRegister} element={<Login key="register" mode="register" />} />

@@ -1,4 +1,4 @@
-@host = http://localhost:5088
+﻿@host = http://localhost:5088
 @token = <login yanıtındaki token'ı buraya yapıştırın>
 @ticketId = <bilet id'si>
 
@@ -14,6 +14,10 @@ Content-Type: application/json
 }
 
 ### Şirketin herkese açık bilgisi (portal için, giriş gerekmez)
+### Şirket araması (ana sayfa)
+GET {{host}}/api/companies?search=demo
+
+###
 GET {{host}}/api/companies/DEMO
 
 ### Müşterinin şirket portalından kendi kendine kaydı (rol: Customer)
