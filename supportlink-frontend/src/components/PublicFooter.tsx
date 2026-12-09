@@ -1,18 +1,29 @@
 import { Link } from 'react-router-dom';
 import { paths } from '../routes';
+import { Logo } from './Logo';
 
-// Ana sayfa ve işletmeler sayfasının ortak alt bilgisi
+// Herkese açık sayfaların ortak alt bilgisi
 export function PublicFooter() {
     return (
-        <footer className="lp-footer">
-            <div className="lp-container lp-footer-inner">
-                <span>© {new Date().getFullYear()} SupportLink</span>
-                <nav aria-label="Alt menü">
+        <footer className="foot">
+            <div className="lp-container foot-grid">
+                <div className="foot-brand">
+                    <Link to={paths.home} className="lp-brand"><Logo size={24} />SupportLink</Link>
+                    <p>Müşteriler ile destek ekipleri arasındaki talepleri tek yerde toplar.</p>
+                </div>
+                <nav aria-label="Müşteriler için">
+                    <h2>Müşteriler</h2>
                     <Link to={paths.home}>Şirket bul</Link>
-                    <Link to={paths.business}>İşletmeler için</Link>
+                    <a href={`${paths.home}#nasil-calisir`}>Nasıl destek alırım</a>
+                </nav>
+                <nav aria-label="İşletmeler için">
+                    <h2>İşletmeler</h2>
+                    <Link to={paths.panelRegister}>Şirket kaydı</Link>
                     <Link to={paths.panelLogin}>Şirket girişi</Link>
+                    <a href={`${paths.home}#ozellikler`}>Özellikler</a>
                 </nav>
             </div>
+            <div className="lp-container foot-bottom">© {new Date().getFullYear()} SupportLink</div>
         </footer>
     );
 }

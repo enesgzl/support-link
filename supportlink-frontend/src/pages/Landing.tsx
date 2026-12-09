@@ -1,107 +1,143 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { CompanySearch } from '../components/CompanySearch';
 import { PublicFooter } from '../components/PublicFooter';
 import { PublicHeader } from '../components/PublicHeader';
-import { useInView } from '../hooks/useInView';
+import { AudienceSwitch, type Audience } from '../components/landing/AudienceSwitch';
+import { FeatureGrid } from '../components/landing/FeatureGrid';
+import { HeroTicket } from '../components/landing/HeroTicket';
+import { StepsTrack } from '../components/landing/StepsTrack';
+import { TwoScreensDemo } from '../components/landing/TwoScreensDemo';
 import { paths } from '../routes';
 
-const steps = [
-    { title: 'Şirketi bulun', text: 'Yukarıdaki kutuya hizmet aldığınız şirketin adını yazın ve listeden seçin.' },
+const businessPoints = [
+    'Müşterileriniz size özel destek sayfasından talep açar.',
+    'Ekibiniz talepleri tek panelden üstlenir, yanıtlar, iç not bırakır.',
+    'Her talebin önceliğine göre bir son tarihi olur; geciken gözden kaçmaz.',
+];
+
+const customerSteps = [
+    { title: 'Şirketi bulun', text: 'Hizmet aldığınız şirketin adını arama kutusuna yazın ve listeden seçin.' },
     { title: 'Hesabınızı açın', text: 'Bir kullanıcı adı ve şifre belirlemeniz yeterli. Hesabınız o şirketin destek sayfasında geçerlidir.' },
     { title: 'Talebinizi takip edin', text: 'Talebinizin hangi aşamada olduğunu ve destek ekibinin yanıtlarını aynı sayfada görürsünüz.' },
 ];
 
-const promises = [
-    {
-        term: 'Hangi aşamada olduğunu bilirsiniz',
-        detail: 'Talebiniz Açık, İşlemde ya da Çözüldü olarak görünür; talebinizle kimin ilgilendiğini de görürsünüz.',
-    },
-    {
-        term: 'Yazışmanın tamamı tek yerde',
-        detail: 'E-posta zincirlerinde kaybolmazsınız. Her yanıt, tarihiyle birlikte talebin altında durur.',
-    },
-    {
-        term: 'Sorun sürüyorsa yazmanız yeter',
-        detail: 'Çözüldü olarak işaretlenen talebe yazdığınızda talep yeniden destek ekibinin önüne düşer.',
-    },
-    {
-        term: 'Talepleriniz yalnızca o şirkete görünür',
-        detail: 'Yazdıklarınızı sadece destek aldığınız şirketin ekibi görür; başka şirketler erişemez.',
-    },
+const businessSteps = [
+    { title: 'Şirketinizi kaydedin', text: 'Şirket adınızı ve kısa bir şirket kodu belirleyin. İlk yönetici hesabınız aynı anda oluşur.' },
+    { title: 'Ekibinizi ekleyin', text: 'Panelden destek uzmanlarınız için hesap açın; kimin neyi yapabileceği rolüne göre belirlenir.' },
+    { title: 'Linkinizi paylaşın', text: 'Destek sayfanızın linkini müşterilerinize verin; talepler doğrudan ekibinize düşer.' },
 ];
 
-// Müşteri odaklı ana sayfa: şirketi bul, destek sayfasına geç
+// Tek ana sayfa, iki kapı: ziyaretçi en başta destek mi alacağını yoksa destek ekibi mi
+// yöneteceğini seçer. Seçim adreste tutulur (/?taraf=isletme), böylece doğrudan paylaşılabilir.
 export default function Landing() {
     const { session } = useAuth();
-    const isCustomer = session?.role === 'Customer';
-    const { ref: stepsRef, inView: stepsVisible } = useInView<HTMLOListElement>();
+    const [params, setParams] = useSearchParams();
+    const audience: Audience = params.get('taraf') === 'isletme' ? 'business' : 'customer';
+
+    const setAudience = (next: Audience) => {
+        setParams(next === 'business' ? { taraf: 'isletme' } : {}, { replace: true, preventScrollReset: true });
+    };
 
     return (
         <div className="lp">
             <PublicHeader page="home" />
 
             <main>
-                <section className="lp-hero lp-hero-home">
-                    <div className="lp-container lp-hero-grid">
-                        <div className="lp-hero-copy">
-                            <h1>Destek almak istediğiniz şirketi bulun.</h1>
-                            <p className="lp-lead">
-                                Şirketin adını yazın ve destek sayfasına geçin. Talebinizi oradan açar, yanıtları ve
-                                talebinizin hangi aşamada olduğunu tek yerden takip edersiniz.
+                <section className="hero2">
+                    <div className="lp-container hero2-grid">
+                        <div className="hero2-copy">
+                            <h1>Destek talepleri, iki taraf için de tek yerde.</h1>
+                            <p className="hero2-lead">
+                                Müşteriler talebini açıp nerede olduğunu takip eder; destek ekipleri her talebi
+                                zamanında, doğru kişiyle yanıtlar.
                             </p>
 
-                            {isCustomer && (
-                                <div className="lp-welcome" role="status">
-                                    <span><strong>{session.username}</strong> olarak giriş yaptınız.</span>
-                                    <Link to={paths.portal(session.companyCode)} className="lp-btn lp-btn-primary">Destek sayfama git</Link>
-                                </div>
-                            )}
+                            <AudienceSwitch value={audience} onChange={setAudience} />
 
-                            <CompanySearch />
+                            <div className="hero2-panel" key={audience} id="hero-panel" role="tabpanel"
+                                aria-labelledby={`audience-${audience}`}>
+                                {audience === 'customer' ? (
+                                    <>
+                                        {session?.role === 'Customer' && (
+                                            <div className="hero2-welcome" role="status">
+                                                <span><strong>{session.username}</strong> olarak giriş yaptınız.</span>
+                                                <Link to={paths.portal(session.companyCode)} className="lp-btn lp-btn-light">Destek sayfama git</Link>
+                                            </div>
+                                        )}
+                                        <CompanySearch />
+                                    </>
+                                ) : (
+                                    <>
+                                        <ul className="hero2-points">
+                                            {businessPoints.map((p) => <li key={p}>{p}</li>)}
+                                        </ul>
+                                        <div className="hero2-actions">
+                                            {session && session.role !== 'Customer' ? (
+                                                <Link to={paths.panelTickets} className="lp-btn lp-btn-primary lp-btn-lg">Panele git</Link>
+                                            ) : (
+                                                <>
+                                                    <Link to={paths.panelRegister} className="lp-btn lp-btn-primary lp-btn-lg">Şirketinizi kaydedin</Link>
+                                                    <Link to={paths.panelLogin} className="lp-btn lp-btn-ghost-light lp-btn-lg">Şirket girişi</Link>
+                                                </>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                         </div>
 
-                        <CustomerTicketDemo />
+                        <HeroTicket audience={audience} />
                     </div>
                 </section>
 
-                <section id="nasil-destek-alirim" className="lp-section lp-section-alt">
+                <section id="iki-ekran" className="lp-section">
                     <div className="lp-container">
-                        <h2 className="lp-h2">Üç adımda destek alın</h2>
-                        <ol ref={stepsRef} className={`lp-steps lp-steps-track${stepsVisible ? ' is-visible' : ''}`}>
-                            {steps.map((step) => (
-                                <li key={step.title} className="lp-step">
-                                    <h3>{step.title}</h3>
-                                    <p>{step.text}</p>
-                                </li>
-                            ))}
-                        </ol>
+                        <h2 className="lp-h2">Aynı talep, iki ekran</h2>
+                        <p className="lp-section-lead">
+                            Müşterinin yazdığı anında destek ekibine düşer; ekibin yanıtı müşteriye geçer.
+                            Ekip içi notlar ise yalnızca panelde kalır.
+                        </p>
+                        <TwoScreensDemo />
                     </div>
                 </section>
 
-                <section className="lp-section">
+                <section id="nasil-calisir" className="lp-section lp-section-alt">
                     <div className="lp-container">
-                        <h2 className="lp-h2">Talebiniz gözden kaybolmaz</h2>
-                        <dl className="lp-guarantees lp-guarantees-flat">
-                            {promises.map((p) => (
-                                <div key={p.term} className="lp-guarantee">
-                                    <dt>{p.term}</dt>
-                                    <dd>{p.detail}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </div>
-                </section>
-
-                <section className="lp-business-band">
-                    <div className="lp-container lp-business-inner">
-                        <div>
-                            <h2 className="lp-h3">Bir işletme misiniz?</h2>
-                            <p>Müşterilerinize kendi destek sayfanızı verin; ekibiniz talepleri tek panelden yanıtlasın.</p>
+                        <div className="steps-head">
+                            <h2 className="lp-h2">
+                                {audience === 'customer' ? 'Üç adımda destek alın' : 'Üç adımda kullanmaya başlayın'}
+                            </h2>
+                            <button type="button" className="steps-swap"
+                                onClick={() => setAudience(audience === 'customer' ? 'business' : 'customer')}>
+                                {audience === 'customer' ? 'İşletme tarafının adımları' : 'Müşteri tarafının adımları'}
+                            </button>
                         </div>
-                        <div className="lp-business-actions">
-                            <Link to={paths.business} className="lp-btn lp-btn-light">İşletmeler için SupportLink</Link>
-                            <Link to={paths.panelLogin} className="lp-btn lp-btn-ghost-light">Şirket girişi</Link>
+                        <StepsTrack key={audience} steps={audience === 'customer' ? customerSteps : businessSteps} />
+                    </div>
+                </section>
+
+                <section id="ozellikler" className="lp-section">
+                    <div className="lp-container">
+                        <h2 className="lp-h2">Destek ekibinin ihtiyacı olan her şey, fazlası değil</h2>
+                        <FeatureGrid />
+                    </div>
+                </section>
+
+                <section className="cta2">
+                    <div className="lp-container cta2-grid">
+                        <div className="cta2-col">
+                            <h2>Destek mi almak istiyorsunuz?</h2>
+                            <p>Hizmet aldığınız şirketi bulun, talebinizi birkaç dakikada açın.</p>
+                            <a href="#top" className="lp-btn lp-btn-light lp-btn-lg"
+                                onClick={(e) => { e.preventDefault(); setAudience('customer'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                                Şirketi bulun
+                            </a>
+                        </div>
+                        <div className="cta2-col">
+                            <h2>Destek ekibinizi mi yönetiyorsunuz?</h2>
+                            <p>Şirketinizi kaydedin, ekibinizi ekleyin, linkinizi müşterilerinize verin.</p>
+                            <Link to={paths.panelRegister} className="lp-btn lp-btn-primary lp-btn-lg">Şirketinizi kaydedin</Link>
                         </div>
                     </div>
                 </section>
@@ -109,38 +145,5 @@ export default function Landing() {
 
             <PublicFooter />
         </div>
-    );
-}
-
-// Hero'daki örnek: bir talebin müşteriye nasıl göründüğü. Aşama çubuğu ve mesajlar sırayla
-// bir kez belirir (hareket azaltma tercihinde hepsi baştan görünür).
-function CustomerTicketDemo() {
-    return (
-        <figure className="lp-demo lp-demo-customer" aria-label="Bir destek talebinin müşteriye görünümü">
-            <div className="lp-demo-head">
-                <div>
-                    <div className="lp-demo-title">Siparişim hasarlı geldi</div>
-                    <div className="lp-demo-meta">Acme destek merkezi</div>
-                </div>
-            </div>
-
-            <ol className="lp-track" aria-label="Talebin aşamaları">
-                <li className="lp-track-step">Açık</li>
-                <li className="lp-track-step">İşlemde</li>
-                <li className="lp-track-step">Çözüldü</li>
-            </ol>
-
-            <ol className="lp-demo-thread">
-                <li className="lp-msg lp-msg-own">
-                    <div className="lp-msg-author">Siz</div>
-                    <p>Kutu ezik geldi, ürünün ekranı çatlak. Değişim yapabilir misiniz?</p>
-                </li>
-                <li className="lp-msg lp-msg-support">
-                    <div className="lp-msg-author">Mert <span>destek ekibi</span></div>
-                    <p>Yeni ürününüz yarın kargoda. Hasarlı ürünü kurye kapınızdan alacak.</p>
-                </li>
-                <li className="lp-demo-event">Talebiniz çözüldü olarak işaretlendi.</li>
-            </ol>
-        </figure>
     );
 }

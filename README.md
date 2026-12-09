@@ -6,7 +6,8 @@
 
 - **Şirket kaydı:** Kayıt olan kişi yeni bir şirket oluşturur ve o şirketin ilk Admin'i olur. Destek ekibini (Agent) Admin ekler.
 - **Müşteri kaydı:** Müşteriler şirket koduyla kendi kendine hesap açar (rol her zaman Customer).
-- **Şirket araması:** Ana sayfa müşteriye yöneliktir: müşteri şirketin adını (ya da kodunu) yazar, önerilerden seçip o şirketin destek sayfasına geçer. Arama Türkçe karakterlere duyarsızdır ("isik" → "IŞIK Elektrik"); yalnızca aktif şirketlerin adı ve kodu, en fazla 8 sonuç döner. Şirketlere yönelik tanıtım `/isletmeler` sayfasındadır.
+- **Tek ana sayfa, iki kapı:** Ziyaretçi en başta "Destek almak istiyorum" ya da "Destek vermek istiyorum" seçer; sayfa ona göre değişir ve seçim adreste tutulur (`/?taraf=isletme`, eski `/isletmeler` adresi buraya yönlenir).
+- **Şirket araması:** Müşteri tarafında şirketin adı (ya da kodu) yazılır, önerilerden seçilip o şirketin destek sayfasına geçilir. Arama Türkçe karakterlere duyarsızdır ("isik" → "IŞIK Elektrik"); yalnızca aktif şirketlerin adı ve kodu, en fazla 8 sonuç döner.
 - **Müşteri portalı:** Her şirketin `/destek/{kod}` adresinde bir destek sayfası vardır. Müşteri burada hesap açar ya da giriş yapar, talep oluşturur, taleplerini listeler ve destek ekibiyle yazışır. Admin bu linki Kullanıcılar sayfasından kopyalayıp müşterilerine verir; müşteri tanıtım sayfasına şirket kodunu yazarak da ulaşabilir. Müşteri hesabıyla panele girilmeye çalışılırsa portala yönlendirilir.
 - **Tenant izolasyonu:** EF Core global query filter ile her sorgu yalnızca token'daki şirketin verisini döndürür.
 - **Rol bazlı erişim (RBAC)**
@@ -36,6 +37,8 @@ supportlink-frontend        React + TypeScript + Vite
 ```
 
 Bağımlılık yönü: `Api → Infrastructure → Application → Domain`
+
+Arayüz yazı tipleri (Bricolage Grotesque başlıklar, Figtree metin) npm paketi olarak projeye dahildir (`@fontsource-variable/*`); çalışırken dış bir yazı tipi sunucusuna istek gitmez.
 
 ## Gereksinimler
 
@@ -72,7 +75,7 @@ npm --prefix supportlink-frontend run dev
 ```
 
 - Ana sayfa (müşteri şirket araması): http://localhost:5173
-- İşletmeler sayfası: http://localhost:5173/isletmeler → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
+- İşletme tarafı: http://localhost:5173/?taraf=isletme → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
 - Yönetim paneli: http://localhost:5173/panel/login
 - Müşteri portalı: http://localhost:5173/destek/{ŞİRKET_KODU}
 - Swagger: http://localhost:5088/swagger
@@ -82,8 +85,8 @@ npm --prefix supportlink-frontend run dev
 
 | Adres | Sayfa |
 |---|---|
-| `/` | Müşteri ana sayfası: şirket araması |
-| `/isletmeler` | İşletmelere yönelik tanıtım ve şirket kaydı |
+| `/` | Ana sayfa, müşteri tarafı: şirket araması |
+| `/?taraf=isletme` | Ana sayfa, işletme tarafı: şirket kaydı ve girişi (`/isletmeler` buraya yönlenir) |
 | `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
 | `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
 | `/panel/users` | Kullanıcı yönetimi ve müşteri portalı linki (Admin) |
