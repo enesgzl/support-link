@@ -5,6 +5,7 @@ import { assignTicket, createTicket, deleteTicket, getTickets, updateTicketStatu
 import {
     priorities, priorityHints, priorityLabels, statuses, statusLabels,
     type AssigneeDto, type PagedResult, type TicketDto, type TicketPriority, type TicketStatus,
+    ticketRef,
 } from '../api/types';
 import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
@@ -220,7 +221,7 @@ export default function Tickets() {
                                         data.items.map((t) => (
                                             <tr key={t.id} className={busyId === t.id ? 'row-busy' : undefined}>
                                                 <td>
-                                                    <Link to={paths.ticketDetail(t.id)} className="cell-title cell-link">{t.title}</Link>
+                                                    <Link to={paths.ticketDetail(t.id)} className="cell-title cell-link"><span className="ticket-ref">{ticketRef(t.number)}</span>{t.title}</Link>
                                                     <div className="cell-description">{t.description}</div>
                                                     <div className="cell-meta">
                                                         {isStaff && t.createdByUsername ? `${t.createdByUsername}, ` : ''}{formatDateTime(t.createdAt)}

@@ -6,6 +6,7 @@ namespace SupportLink.Application.Tickets.Common;
 // API'nin dışarıya döndürdüğü bilet modeli (entity doğrudan dışarı verilmez)
 public sealed record TicketDto(
     Guid Id,
+    int Number,
     string Title,
     string Description,
     TicketPriority Priority,
@@ -18,7 +19,9 @@ public sealed record TicketDto(
     Guid CreatedByUserId,
     string? CreatedByUsername,
     Guid? AssignedToUserId,
-    string? AssignedToUsername);
+    string? AssignedToUsername,
+    DateTime LastActivityAt,
+    bool LastPublicReplyByStaff);
 
 public static class TicketDtoQueries
 {
@@ -27,6 +30,7 @@ public static class TicketDtoQueries
     public static IQueryable<TicketDto> SelectDto(this IQueryable<Ticket> tickets, IQueryable<User> users) =>
         tickets.Select(t => new TicketDto(
             t.Id,
+            t.Number,
             t.Title,
             t.Description,
             t.Priority,
@@ -42,5 +46,7 @@ public static class TicketDtoQueries
             t.AssignedToUserId,
             t.AssignedToUserId == null
                 ? null
-                : users.Where(u => u.Id == t.AssignedToUserId).Select(u => u.Username).FirstOrDefault()));
+                : users.Where(u => u.Id == t.AssignedToUserId).Select(u => u.Username).FirstOrDefault(),
+            t.LastActivityAt,
+            t.LastPublicReplyByStaff));
 }

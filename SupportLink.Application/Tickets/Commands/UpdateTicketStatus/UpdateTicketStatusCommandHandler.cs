@@ -27,6 +27,9 @@ public sealed class UpdateTicketStatusCommandHandler : IRequestHandler<UpdateTic
         var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == request.TicketId, cancellationToken)
                      ?? throw new NotFoundException(nameof(Ticket), request.TicketId);
 
+        if (ticket.Status != request.Status)
+            ticket.LastActivityAt = DateTime.UtcNow;
+
         ticket.Status = request.Status;
 
         // Çözüldü/Kapandı ise çözüm zamanını işaretle; yeniden açılırsa temizle

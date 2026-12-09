@@ -9,10 +9,12 @@ using SupportLink.Application.TicketComments.Queries.GetTicketComments;
 using SupportLink.Application.Tickets.Commands.AssignTicket;
 using SupportLink.Application.Tickets.Commands.CreateTicket;
 using SupportLink.Application.Tickets.Commands.DeleteTicket;
+using SupportLink.Application.Tickets.Commands.ResolveTicket;
 using SupportLink.Application.Tickets.Commands.UpdateTicketStatus;
 using SupportLink.Application.Tickets.Common;
 using SupportLink.Application.Tickets.Queries.GetTicketById;
 using SupportLink.Application.Tickets.Queries.GetTickets;
+using SupportLink.Application.Tickets.Queries.GetTicketSummary;
 using SupportLink.Domain.Enums;
 
 namespace SupportLink.Api.Controllers;
@@ -35,6 +37,14 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<PagedResult<TicketDto>>> GetAll([FromQuery] GetTicketsQuery query, CancellationToken cancellationToken)
     {
         return Ok(await _sender.Send(query, cancellationToken));
+    }
+
+    /// <summary>Durumlara göre talep sayıları (özet ekranı). Customer yalnızca kendi taleplerini sayar.</summary>
+    [HttpGet("summary")]
+    [ProducesResponseType<TicketSummaryDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<TicketSummaryDto>> GetSummary(CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(new GetTicketSummaryQuery(), cancellationToken));
     }
 
     [HttpGet("{id:guid}")]
@@ -75,6 +85,17 @@ public class TicketsController : ControllerBase
     {
         var comment = await _sender.Send(new AddTicketCommentCommand(id, request.Body, request.IsInternal), cancellationToken);
         return StatusCode(StatusCodes.Status201Created, comment);
+    }
+
+    /// <summary>Talebi açan kişi açık ya da işlemdeki talebini çözüldü olarak işaretler.</summary>
+    [HttpPost("{id:guid}/resolve")]
+    [ProducesResponseType<TicketDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketDto>> Resolve(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(new ResolveTicketCommand(id), cancellationToken));
     }
 
     [HttpPatch("{id:guid}/status")]

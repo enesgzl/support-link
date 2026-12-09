@@ -1,4 +1,5 @@
 using FluentValidation;
+using SupportLink.Application.Tickets.Common;
 
 namespace SupportLink.Application.Tickets.Commands.CreateTicket;
 
@@ -8,10 +9,12 @@ public class CreateTicketCommandValidator : AbstractValidator<CreateTicketComman
     {
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("Bilet başlığı boş bırakılamaz.")
-            .MaximumLength(100).WithMessage("Bilet başlığı en fazla 100 karakter olabilir.");
+            .MaximumLength(TicketLimits.TitleMaxLength).WithMessage($"Bilet başlığı en fazla {TicketLimits.TitleMaxLength} karakter olabilir.");
 
         RuleFor(x => x.Description)
-            .NotEmpty().WithMessage("Açıklama alanı boş bırakılamaz.");
+            .NotEmpty().WithMessage("Açıklama alanı boş bırakılamaz.")
+            .MaximumLength(TicketLimits.DescriptionMaxLength)
+                .WithMessage($"Açıklama en fazla {TicketLimits.DescriptionMaxLength} karakter olabilir.");
 
         RuleFor(x => x.Priority)
             .IsInEnum()

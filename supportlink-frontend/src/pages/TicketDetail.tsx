@@ -5,6 +5,7 @@ import { assignTicket, deleteTicket, updateTicketStatus } from '../api/ticketsAp
 import {
     priorityLabels, roleLabels, statuses, statusLabels,
     type AssigneeDto, type TicketStatus,
+    ticketRef,
 } from '../api/types';
 import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
@@ -93,7 +94,7 @@ export default function TicketDetail() {
 
             <div className="page-header">
                 <div>
-                    <h2 className="page-title">{ticket.title}</h2>
+                    <h2 className="page-title"><span className="ticket-ref">{ticketRef(ticket.number)}</span>{ticket.title}</h2>
                     <div className="page-meta">
                         <span className={`badge priority-${ticket.priority}`}>{priorityLabels[ticket.priority]}</span>
                         <span className={`badge status-${ticket.status}`}>{statusLabels[ticket.status]}</span>

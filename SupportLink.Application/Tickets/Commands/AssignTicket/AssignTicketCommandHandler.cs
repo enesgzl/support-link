@@ -46,6 +46,9 @@ public sealed class AssignTicketCommandHandler : IRequestHandler<AssignTicketCom
                 ticket.Status = TicketStatus.InProgress;
         }
 
+        if (ticket.AssignedToUserId != request.AssigneeUserId)
+            ticket.LastActivityAt = DateTime.UtcNow;
+
         ticket.AssignedToUserId = request.AssigneeUserId;
         await _context.SaveChangesAsync(cancellationToken);
 

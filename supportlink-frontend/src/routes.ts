@@ -12,4 +12,5 @@ export const paths = {
     // Müşteri portalı (müşteriye görünen adresler Türkçe)
     portal: (companyCode: string) => `/destek/${encodeURIComponent(companyCode)}`,
     portalTicket: (companyCode: string, id: string) => `/destek/${encodeURIComponent(companyCode)}/talep/${id}`,
+    portalNewTicket: (companyCode: string) => `/destek/${encodeURIComponent(companyCode)}/yeni-talep`,
 } as const;

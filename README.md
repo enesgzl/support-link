@@ -9,6 +9,10 @@
 - **Tek ana sayfa, iki kapı:** Ziyaretçi en başta "Destek almak istiyorum" ya da "Destek vermek istiyorum" seçer; sayfa ona göre değişir ve seçim adreste tutulur (`/?taraf=isletme`, eski `/isletmeler` adresi buraya yönlenir).
 - **Şirket araması:** Müşteri tarafında şirketin adı (ya da kodu) yazılır, önerilerden seçilip o şirketin destek sayfasına geçilir. Arama Türkçe karakterlere duyarsızdır ("isik" → "IŞIK Elektrik"); yalnızca aktif şirketlerin adı ve kodu, en fazla 8 sonuç döner.
 - **Müşteri portalı:** Her şirketin `/destek/{kod}` adresinde bir destek sayfası vardır. Müşteri burada hesap açar ya da giriş yapar, talep oluşturur, taleplerini listeler ve destek ekibiyle yazışır. Admin bu linki Kullanıcılar sayfasından kopyalayıp müşterilerine verir; müşteri tanıtım sayfasına şirket kodunu yazarak da ulaşabilir. Müşteri hesabıyla panele girilmeye çalışılırsa portala yönlendirilir.
+  - **Taleplerim:** Sayılarla özet (Devam eden, Destek yanıtladı, Çözülen) aynı zamanda filtredir; konu ya da talep numarasıyla arama yapılır. Son hareketi en yeni olan talep üstte görünür, destek ekibinin yanıtladığı talepler "Destek yanıtladı" olarak işaretlenir.
+  - **Yeni talep:** Ayrı bir sayfada konu, açıklama ve açıklamalı aciliyet seçimi; gönderince talep numarası gösterilir.
+  - **Talep detayı:** Aşama çubuğu (Açık → İşlemde → Çözüldü → Kapalı), sohbet görünümünde yazışma ve "Sorunum çözüldü" düğmesi.
+- **Talep numaraları:** Her talep şirket içinde sıralı bir numara alır (#1001, #1002...). Numara silinen talepler için de tekrar kullanılmaz; adreslerde yine Id kullanılır.
 - **Tenant izolasyonu:** EF Core global query filter ile her sorgu yalnızca token'daki şirketin verisini döndürür.
 - **Rol bazlı erişim (RBAC)**
 
@@ -16,6 +20,7 @@
   |---|:-:|:-:|:-:|
   | Bilet açma, kendi biletlerini görme | ✅ | ✅ | ✅ |
   | Şirketin tüm biletlerini görme | ❌ | ✅ | ✅ |
+  | Kendi talebini "çözüldü" olarak işaretleme | ✅ | ✅ | ✅ |
   | Durum güncelleme, atama | ❌ | ✅ | ✅ |
   | Bilet silme (soft delete) | ❌ | ❌ | ✅ |
   | Kullanıcı yönetimi | ❌ | ❌ | ✅ |
@@ -90,7 +95,8 @@ npm --prefix supportlink-frontend run dev
 | `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
 | `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
 | `/panel/users` | Kullanıcı yönetimi ve müşteri portalı linki (Admin) |
-| `/destek/{kod}` | Müşteri portalı: giriş/kayıt, yeni talep, taleplerim |
+| `/destek/{kod}` | Müşteri portalı: giriş/kayıt, taleplerim (filtre ve arama adreste: `?durum=yanit&ara=fatura`) |
+| `/destek/{kod}/yeni-talep` | Müşterinin yeni talep sayfası |
 | `/destek/{kod}/talep/{id}` | Müşterinin talep detayı ve yazışma |
 
 Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. Tüm adresler `supportlink-frontend/src/routes.ts` dosyasında tanımlıdır.
@@ -104,11 +110,13 @@ Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. T�
 | POST | `/api/auth/login` | Anonim | Şirket kodu, kullanıcı adı, şifre ile giriş |
 | GET | `/api/companies?search={metin}` | Anonim | Şirket araması: ada ya da koda göre en fazla 8 aktif şirket (kod, ad) |
 | GET | `/api/companies/{code}` | Anonim | Şirketin herkese açık bilgisi (kod, ad) |
-| GET | `/api/tickets?status=&priority=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri) |
+| GET | `/api/tickets?status=&priority=&group=&search=&sort=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri). `group`: Active, Replied, Done; `search`: başlık ya da numara; `sort`: Created, Activity |
+| GET | `/api/tickets/summary` | Giriş | Durumlara göre sayılar ve destek yanıtı bekleyenler (Customer: kendi biletleri) |
 | GET | `/api/tickets/{id}` | Giriş | Bilet detayı |
 | POST | `/api/tickets` | Giriş | Bilet oluştur |
 | GET | `/api/tickets/{id}/comments` | Giriş | Yazışmalar (Customer: iç notlar hariç) |
 | POST | `/api/tickets/{id}/comments` | Giriş | Yorum ekle (`isInternal` yalnızca Admin, Agent) |
+| POST | `/api/tickets/{id}/resolve` | Giriş | Talebi açan kişi açık/işlemdeki talebini çözüldü yapar |
 | PATCH | `/api/tickets/{id}/status` | Admin, Agent | Durum güncelle |
 | PATCH | `/api/tickets/{id}/assign` | Admin, Agent | Destek ekibinden birine ata / atamayı kaldır |
 | DELETE | `/api/tickets/{id}` | Admin | Soft delete |

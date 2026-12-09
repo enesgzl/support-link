@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using SupportLink.Application.Common.Interfaces;
 using SupportLink.Application.Tickets.Common;
 using SupportLink.Domain.Entities;
@@ -32,13 +33,26 @@ public class CreateTicketCommandHandler : IRequestHandler<CreateTicketCommand, G
             TenantId = _tenantProvider.TenantId,
             CreatedByUserId = _currentUser.UserId,
             CreatedAt = now,
+            LastActivityAt = now,
             // SLA süresi önceliğe göre otomatik hesaplanır (SLA job'u bu alanı kontrol eder)
             SlaDeadline = SlaPolicy.CalculateDeadline(request.Priority, now)
         };
 
         _context.Tickets.Add(ticket);
-        await _context.SaveChangesAsync(cancellationToken);
 
-        return ticket.Id;
+        // Aynı anda iki talep aynı numarayı alırsa benzersiz indeks kaydı reddeder; numara yeniden hesaplanır
+        for (var attempt = 1; ; attempt++)
+        {
+            ticket.Number = await _context.NextTicketNumberAsync(ticket.TenantId, cancellationToken);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return ticket.Id;
+            }
+            catch (DbUpdateException) when (attempt < 3)
+            {
+                // bir sonraki denemede yeni numara alınır
+            }
+        }
     }
 }

@@ -67,6 +67,8 @@ export interface PublicCompanyDto {
 
 export interface TicketDto {
     id: string;
+    // Şirket içinde sıralı talep numarası (#1001...)
+    number: number;
     title: string;
     description: string;
     priority: TicketPriority;
@@ -80,7 +82,33 @@ export interface TicketDto {
     createdByUsername: string | null;
     assignedToUserId: string | null;
     assignedToUsername: string | null;
+    // Müşterinin de görebildiği son hareket (iç notlar hariç)
+    lastActivityAt: string;
+    // Son açık mesaj destek ekibinden mi ("Destek yanıtladı")
+    lastPublicReplyByStaff: boolean;
 }
+
+// Active: Açık + İşlemde, Replied: devam eden ve destek yanıtlamış, Done: Çözüldü + Kapalı
+export type TicketGroup = 'Active' | 'Replied' | 'Done';
+export type TicketSort = 'Created' | 'Activity';
+
+export interface TicketSummaryDto {
+    open: number;
+    inProgress: number;
+    resolved: number;
+    closed: number;
+    // Devam eden ve son açık mesajı destek ekibinden gelen talepler
+    awaitingCustomer: number;
+}
+
+export const ticketLimits = {
+    titleMax: 100,
+    descriptionMax: 4000,
+    commentMax: 4000,
+} as const;
+
+// Talep numarasının ekrandaki hali
+export const ticketRef = (number: number) => `#${number}`;
 
 export interface CreateTicketRequest {
     title: string;
@@ -91,6 +119,9 @@ export interface CreateTicketRequest {
 export interface TicketQuery {
     status?: TicketStatus;
     priority?: TicketPriority;
+    group?: TicketGroup;
+    search?: string;
+    sort?: TicketSort;
     page?: number;
     pageSize?: number;
 }

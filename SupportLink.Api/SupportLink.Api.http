@@ -74,6 +74,18 @@ Content-Type: application/json
 GET {{host}}/api/tickets?status=Open&page=1&pageSize=20
 Authorization: Bearer {{token}}
 
+### Devam eden talepler, başlıkta ya da numarada arama, son hareket en yeni önce
+GET {{host}}/api/tickets?group=Active&search=fatura&sort=Activity
+Authorization: Bearer {{token}}
+
+### Özet sayılar (Customer: kendi talepleri)
+GET {{host}}/api/tickets/summary
+Authorization: Bearer {{token}}
+
+### Talebi açan kişi çözüldü olarak işaretler
+POST {{host}}/api/tickets/{{ticketId}}/resolve
+Authorization: Bearer {{token}}
+
 ### Bilet yazışmaları (Customer iç notları göremez)
 GET {{host}}/api/tickets/{{ticketId}}/comments
 Authorization: Bearer {{token}}

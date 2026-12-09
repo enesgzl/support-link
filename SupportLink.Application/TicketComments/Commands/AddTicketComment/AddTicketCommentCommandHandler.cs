@@ -43,6 +43,13 @@ public sealed class AddTicketCommentCommandHandler : IRequestHandler<AddTicketCo
                          .FirstOrDefaultAsync(cancellationToken)
                      ?? throw new ForbiddenException();
 
+        // Açık mesajlar müşterinin de gördüğü hareketlerdir; iç notlar bu alanlara dokunmaz
+        if (!request.IsInternal)
+        {
+            ticket.LastActivityAt = DateTime.UtcNow;
+            ticket.LastPublicReplyByStaff = _currentUser.IsStaff;
+        }
+
         var comment = new TicketComment
         {
             TenantId = ticket.TenantId,

@@ -1,10 +1,23 @@
 import api from './axiosInstance';
 import type {
     AddCommentRequest, CreateTicketRequest, PagedResult, TicketCommentDto, TicketDto, TicketQuery, TicketStatus,
+    TicketSummaryDto,
 } from './types';
 
 export async function getTickets(query: TicketQuery = {}): Promise<PagedResult<TicketDto>> {
     const { data } = await api.get<PagedResult<TicketDto>>('/tickets', { params: query });
+    return data;
+}
+
+// Durumlara göre sayılar (müşteri için yalnızca kendi talepleri)
+export async function getTicketSummary(): Promise<TicketSummaryDto> {
+    const { data } = await api.get<TicketSummaryDto>('/tickets/summary');
+    return data;
+}
+
+// Talebi açan kişi açık/işlemdeki talebini çözüldü olarak işaretler
+export async function resolveTicket(id: string): Promise<TicketDto> {
+    const { data } = await api.post<TicketDto>(`/tickets/${id}/resolve`);
     return data;
 }
 

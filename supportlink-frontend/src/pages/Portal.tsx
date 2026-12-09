@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import axios from 'axios';
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { login, registerCustomer } from '../api/authApi';
 import { getPublicCompany } from '../api/companiesApi';
 import { getErrorMessage } from '../api/errors';
 import type { PublicCompanyDto } from '../api/types';
 import { useAuth } from '../auth/useAuth';
 import { PublicHeader } from '../components/PublicHeader';
+import { SkeletonRows } from '../components/Skeleton';
 import { paths } from '../routes';
 
 type LoadState =
@@ -56,7 +57,7 @@ export default function Portal() {
             <PublicHeader actions={headerActions} />
 
             {state.status === 'loading' && (
-                <main className="lp-container portal-main"><p className="text-muted">Yükleniyor...</p></main>
+                <main className="lp-container portal-main"><SkeletonRows rows={3} label="Destek sayfası yükleniyor" /></main>
             )}
 
             {state.status === 'notFound' && (
@@ -77,10 +78,26 @@ export default function Portal() {
 
             {company && (
                 <>
-                    <div className="portal-band">
-                        <div className="lp-container">
-                            <h1 className="portal-title">{company.name} destek merkezi</h1>
-                            <p className="portal-subtitle">Taleplerinizi buradan iletin ve yanıtları takip edin.</p>
+                    <div className={`portal-band${isCustomerHere ? ' is-compact' : ''}`}>
+                        <div className="lp-container portal-band-inner">
+                            <div>
+                                <h1 className="portal-title">{company.name} destek merkezi</h1>
+                                {!isCustomerHere && (
+                                    <p className="portal-subtitle">Taleplerinizi buradan iletin ve yanıtları takip edin.</p>
+                                )}
+                            </div>
+                            {isCustomerHere && (
+                                <nav className="portal-nav" aria-label="Destek merkezi">
+                                    <NavLink to={paths.portal(company.code)} end
+                                        className={({ isActive }) => `portal-nav-link${isActive ? ' active' : ''}`}>
+                                        Taleplerim
+                                    </NavLink>
+                                    <NavLink to={paths.portalNewTicket(company.code)}
+                                        className={({ isActive }) => `portal-nav-link portal-nav-new${isActive ? ' active' : ''}`}>
+                                        Yeni talep
+                                    </NavLink>
+                                </nav>
+                            )}
                         </div>
                     </div>
 
