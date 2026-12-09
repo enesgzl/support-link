@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "SupportLink.Api", "--launch-profile", "http"],
+      "port": 5088
+    },
+    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "supportlink-frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],
