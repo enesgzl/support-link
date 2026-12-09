@@ -101,6 +101,23 @@ export interface UserDto {
     lastLoginAt: string | null;
 }
 
+// Bilet yazışması. Customer'a iç notlar (isInternal) hiç gönderilmez.
+export interface TicketCommentDto {
+    id: string;
+    ticketId: string;
+    authorUserId: string;
+    authorUsername: string;
+    authorRole: UserRole;
+    body: string;
+    isInternal: boolean;
+    createdAt: string;
+}
+
+export interface AddCommentRequest {
+    body: string;
+    isInternal: boolean;
+}
+
 // Bilet atanabilecek destek ekibi (Admin + Agent)
 export interface AssigneeDto {
     id: string;

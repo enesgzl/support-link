@@ -18,6 +18,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Ticket> Tickets { get; set; }
+    public DbSet<TicketComment> TicketComments { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     // Global filtrelerde kullanılır; EF Core bu değeri her sorguda yeniden okur.
@@ -57,6 +58,9 @@ public class AppDbContext : DbContext, IAppDbContext
 
         modelBuilder.Entity<Ticket>()
             .HasQueryFilter(t => t.TenantId == CurrentTenantId && !t.IsDeleted);
+
+        modelBuilder.Entity<TicketComment>()
+            .HasQueryFilter(c => c.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<AuditLog>()
             .HasQueryFilter(a => a.TenantId == CurrentTenantId);

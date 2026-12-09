@@ -13,7 +13,7 @@ public class Ticket : BaseEntity, ITenantEntity, ISoftDelete
     public DateTime? SlaDeadline { get; set; }
     public DateTime? ResolvedAt { get; set; }
 
-    // Bileti açan kullanıcı (User rolü yalnızca kendi biletlerini görebilsin diye)
+    // Bileti açan kullanıcı (Customer rolü yalnızca kendi biletlerini görebilsin diye)
     public Guid CreatedByUserId { get; set; }
 
     // Bileti üstlenen personel (opsiyonel)

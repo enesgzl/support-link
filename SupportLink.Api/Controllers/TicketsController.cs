@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SupportLink.Api.Services;
 using SupportLink.Application.Common.Models;
+using SupportLink.Application.TicketComments.Commands.AddTicketComment;
+using SupportLink.Application.TicketComments.Common;
+using SupportLink.Application.TicketComments.Queries.GetTicketComments;
 using SupportLink.Application.Tickets.Commands.AssignTicket;
 using SupportLink.Application.Tickets.Commands.CreateTicket;
 using SupportLink.Application.Tickets.Commands.DeleteTicket;
@@ -52,6 +55,28 @@ public class TicketsController : ControllerBase
             new { Id = ticketId, Message = "Bilet başarıyla oluşturuldu." });
     }
 
+    /// <summary>Biletin yazışmalarını listeler. Customer iç notları göremez.</summary>
+    [HttpGet("{id:guid}/comments")]
+    [ProducesResponseType<List<TicketCommentDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<TicketCommentDto>>> GetComments(Guid id, CancellationToken cancellationToken)
+    {
+        return Ok(await _sender.Send(new GetTicketCommentsQuery(id), cancellationToken));
+    }
+
+    /// <summary>Bilete yorum ekler. İç not (isInternal) yalnızca destek ekibine (Admin/Agent) açıktır.</summary>
+    [HttpPost("{id:guid}/comments")]
+    [ProducesResponseType<TicketCommentDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketCommentDto>> AddComment(Guid id, [FromBody] AddTicketCommentRequest request, CancellationToken cancellationToken)
+    {
+        var comment = await _sender.Send(new AddTicketCommentCommand(id, request.Body, request.IsInternal), cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, comment);
+    }
+
     [HttpPatch("{id:guid}/status")]
     [Authorize(Roles = AuthorizationRoles.Staff)]
     [ProducesResponseType<TicketDto>(StatusCodes.Status200OK)]
@@ -84,3 +109,4 @@ public class TicketsController : ControllerBase
 // İstek gövdeleri (Id URL'den geldiği için komutlardan ayrı tutulur)
 public sealed record UpdateTicketStatusRequest(TicketStatus Status);
 public sealed record AssignTicketRequest(Guid? AssigneeUserId);
+public sealed record AddTicketCommentRequest(string Body, bool IsInternal = false);

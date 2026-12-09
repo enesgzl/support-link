@@ -349,3 +349,88 @@ body {
   border-top: 1px solid var(--border);
 }
 .pagination-buttons { display: flex; gap: 8px; }
+/* Tablo: bilet başlığı detay sayfasına link */
+.cell-link { display: block; text-decoration: none; }
+.cell-link:hover { color: var(--primary); text-decoration: underline; }
+
+/* Buton yardımcıları */
+.btn-auto { width: auto; }
+.btn-block { width: 100%; margin-top: 20px; }
+.btn-inline { display: inline-block; margin-top: 16px; text-decoration: none; }
+
+.alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; margin: 16px 0 0; }
+
+/* Bilet detay sayfası */
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-link:hover { color: var(--primary); }
+
+.page-header { margin-bottom: 20px; }
+.page-title { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.page-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+.detail-grid > * { min-width: 0; }
+.detail-main { display: flex; flex-direction: column; gap: 24px; }
+@media (max-width: 1024px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+
+.ticket-description {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 14px 12px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.detail-list dt { color: var(--text-muted); font-size: 13px; font-weight: 600; }
+.detail-list dd { min-width: 0; }
+.detail-list .select-sm { width: 100%; }
+
+.empty-state { max-width: 520px; margin: 40px auto; text-align: center; }
+
+/* Yazışma */
+.comment-empty { padding: 8px 0 4px; }
+.comment-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+
+.comment {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.comment-own { background: #f8fafc; }
+.comment-internal { background: #fffbeb; border-color: #fde68a; }
+
+.comment-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.comment-author { font-weight: 600; font-size: 14px; }
+.comment-date { margin-left: auto; font-size: 12px; color: #94a3b8; }
+.comment-body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.badge-internal { background: #fef3c7; color: #92400e; }
+
+.comment-form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.textarea-internal { background: #fffbeb; border-color: #fcd34d; }
+.comment-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+
+.checkbox-row { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #92400e; cursor: pointer; }

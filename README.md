@@ -18,6 +18,7 @@
   | Kullanıcı yönetimi | ❌ | ❌ | ✅ |
 
   Biletler yalnızca destek ekibine (Admin/Agent) atanabilir.
+- **Yazışma ve iç notlar:** Müşteri ile destek ekibi bilet üzerinden yazışır. Destek ekibi müşterinin göremeyeceği iç notlar ekleyebilir. Yorumlar düzenlenemez/silinemez; kapalı bilete yorum eklenemez, müşteri çözülmüş bilete yazarsa bilet yeniden "İşlemde" olur.
 - **SLA takibi:** Önceliğe göre son tarih (Kritik 4 sa, Yüksek 24 sa, Normal 48 sa, Düşük 72 sa). Hangfire job'u süresi aşan biletleri her dakika Kritik'e yükseltir.
 - **Audit log:** Her ekleme/güncelleme/silme; kim, hangi kayıt, eski/yeni değerler ile loglanır (şifre hash'i maskelenir).
 - **Güvenlik:** PBKDF2 şifre hash'i, JWT, login/register için IP başına dakikada 5, herkese açık şirket bilgisi için dakikada 30 istek sınırı.
@@ -83,6 +84,8 @@ npm --prefix supportlink-frontend run dev
 | GET | `/api/tickets?status=&priority=&page=&pageSize=` | Giriş | Bilet listesi (Customer: kendi biletleri) |
 | GET | `/api/tickets/{id}` | Giriş | Bilet detayı |
 | POST | `/api/tickets` | Giriş | Bilet oluştur |
+| GET | `/api/tickets/{id}/comments` | Giriş | Yazışmalar (Customer: iç notlar hariç) |
+| POST | `/api/tickets/{id}/comments` | Giriş | Yorum ekle (`isInternal` yalnızca Admin, Agent) |
 | PATCH | `/api/tickets/{id}/status` | Admin, Agent | Durum güncelle |
 | PATCH | `/api/tickets/{id}/assign` | Admin, Agent | Destek ekibinden birine ata / atamayı kaldır |
 | DELETE | `/api/tickets/{id}` | Admin | Soft delete |

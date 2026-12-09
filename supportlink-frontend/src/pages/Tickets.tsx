@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { getErrorMessage } from '../api/errors';
 import { assignTicket, createTicket, deleteTicket, getTickets, updateTicketStatus } from '../api/ticketsApi';
 import {
@@ -7,6 +8,7 @@ import {
 } from '../api/types';
 import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
+import { SlaStatus } from '../components/SlaStatus';
 import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 10;
@@ -217,7 +219,7 @@ export default function Tickets() {
                                         data.items.map((t) => (
                                             <tr key={t.id} className={busyId === t.id ? 'row-busy' : undefined}>
                                                 <td>
-                                                    <div className="cell-title">{t.title}</div>
+                                                    <Link to={`/tickets/${t.id}`} className="cell-title cell-link">{t.title}</Link>
                                                     <div className="cell-description">{t.description}</div>
                                                     <div className="cell-meta">{formatDateTime(t.createdAt)}</div>
                                                 </td>
@@ -233,7 +235,7 @@ export default function Tickets() {
                                                         <span className={`badge status-${t.status}`}>{statusLabels[t.status]}</span>
                                                     )}
                                                 </td>
-                                                <td><SlaCell ticket={t} /></td>
+                                                <td><SlaStatus ticket={t} /></td>
                                                 {isStaff && (
                                                     <td>
                                                         <select className="select-field select-sm" aria-label="Bileti ata"
@@ -288,14 +290,4 @@ function StatCard({ label, value, tone }: { label: string; value: number | undef
             <div className="stat-value">{value ?? '—'}</div>
         </div>
     );
-}
-
-function SlaCell({ ticket }: { ticket: TicketDto }) {
-    if (ticket.status === 'Resolved' || ticket.status === 'Closed') {
-        return <span className="text-success">Tamamlandı<span className="cell-meta">{formatDateTime(ticket.resolvedAt)}</span></span>;
-    }
-    if (ticket.isSlaBreached) {
-        return <span className="badge sla-breached">SLA aşıldı</span>;
-    }
-    return <span className="cell-meta">Son: {formatDateTime(ticket.slaDeadline)}</span>;
 }

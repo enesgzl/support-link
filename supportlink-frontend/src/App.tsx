@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import Login from './pages/Login';
+import TicketDetail from './pages/TicketDetail';
 import Tickets from './pages/Tickets';
 import Users from './pages/Users';
 
@@ -17,6 +18,7 @@ function App() {
                     <Route element={<ProtectedRoute />}>
                         <Route element={<AppLayout />}>
                             <Route path="/tickets" element={<Tickets />} />
+                            <Route path="/tickets/:id" element={<TicketDetail />} />
 
                             {/* Yalnızca Admin */}
                             <Route element={<ProtectedRoute requireAdmin />}>

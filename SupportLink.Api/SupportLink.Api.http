@@ -70,6 +70,20 @@ Content-Type: application/json
 GET {{host}}/api/tickets?status=Open&page=1&pageSize=20
 Authorization: Bearer {{token}}
 
+### Bilet yazışmaları (Customer iç notları göremez)
+GET {{host}}/api/tickets/{{ticketId}}/comments
+Authorization: Bearer {{token}}
+
+### Yorum ekle (isInternal: true yalnızca Admin/Agent)
+POST {{host}}/api/tickets/{{ticketId}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "body": "Sorunu inceliyoruz, kısa süre içinde dönüş yapacağız.",
+  "isInternal": false
+}
+
 ### Durum güncelle (Admin/Agent)
 PATCH {{host}}/api/tickets/{{ticketId}}/status
 Authorization: Bearer {{token}}
