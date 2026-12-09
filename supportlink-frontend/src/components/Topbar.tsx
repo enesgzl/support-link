@@ -1,6 +1,7 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { roleLabels } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { paths } from '../routes';
 import { Logo } from './Logo';
 
 export function Topbar() {
@@ -11,7 +12,7 @@ export function Topbar() {
 
     const handleLogout = () => {
         signOut();
-        navigate('/login', { replace: true });
+        navigate(paths.panelLogin, { replace: true });
     };
 
     const navClass = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? ' active' : ''}`;
@@ -20,13 +21,15 @@ export function Topbar() {
         <header className="topbar">
             <div className="topbar-left">
                 <div className="brand">
-                    <Logo />
-                    SupportLink
+                    <Link to={paths.home} className="brand-link" title="Ana sayfa">
+                        <Logo />
+                        SupportLink
+                    </Link>
                     <span className="brand-tag">{session.companyName}</span>
                 </div>
                 <nav className="nav">
-                    <NavLink to="/tickets" className={navClass}>Biletler</NavLink>
-                    {isAdmin && <NavLink to="/users" className={navClass}>Kullanıcılar</NavLink>}
+                    <NavLink to={paths.panelTickets} className={navClass}>Biletler</NavLink>
+                    {isAdmin && <NavLink to={paths.panelUsers} className={navClass}>Kullanıcılar</NavLink>}
                 </nav>
             </div>
 

@@ -1,19 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { login, register } from '../api/authApi';
 import { getErrorMessage } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { Logo } from '../components/Logo';
+import { paths } from '../routes';
 
 type Mode = 'login' | 'register';
 
-export default function Login() {
+// Giriş (/panel/login) ve şirket kaydı (/panel/register) aynı ekranı paylaşır; mod adresten gelir.
+export default function Login({ mode }: { mode: Mode }) {
     const { session, signIn } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const redirectTo = (location.state as { from?: string } | null)?.from ?? '/tickets';
+    const redirectTo = (location.state as { from?: string } | null)?.from ?? paths.panelTickets;
 
-    const [mode, setMode] = useState<Mode>('login');
     const [companyName, setCompanyName] = useState('');
     const [companyCode, setCompanyCode] = useState('');
     const [username, setUsername] = useState('');
@@ -26,13 +27,6 @@ export default function Login() {
     if (session) return <Navigate to={redirectTo} replace />;
 
     const isRegister = mode === 'register';
-
-    const switchMode = () => {
-        setMode(isRegister ? 'login' : 'register');
-        setError('');
-        setPassword('');
-        setPasswordConfirm('');
-    };
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
@@ -70,10 +64,11 @@ export default function Login() {
 
                 {/* Sağ Taraf - Form */}
                 <div className="auth-form-panel">
+                    <Link to={paths.home} className="back-link">← Ana sayfa</Link>
                     <h2>{isRegister ? 'Yeni Şirket Kaydı' : 'Hesabınıza Giriş Yapın'}</h2>
                     <p className="text-muted">
                         {isRegister
-                            ? 'Şirketinizi oluşturun; bu hesap şirketinizin yöneticisi olacak.'
+                            ? 'Yeni bir şirket ve o şirketin ilk yönetici hesabı oluşturulur. Destek ekibinizi daha sonra panelden eklersiniz.'
                             : 'Şirket kodunuz, kullanıcı adınız ve şifrenizle giriş yapın.'}
                     </p>
 
@@ -126,9 +121,10 @@ export default function Login() {
 
                     <div className="auth-switch">
                         {isRegister ? 'Zaten hesabınız var mı? ' : 'Şirketiniz kayıtlı değil mi? '}
-                        <button type="button" className="btn-link" onClick={switchMode}>
+                        <Link to={isRegister ? paths.panelLogin : paths.panelRegister} className="btn-link"
+                            state={location.state}>
                             {isRegister ? 'Giriş Yapın' : 'Hemen Kayıt Olun'}
-                        </button>
+                        </Link>
                     </div>
                 </div>
             </div>

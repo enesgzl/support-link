@@ -12,6 +12,7 @@ import {
 import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
 import { SlaStatus } from '../components/SlaStatus';
+import { paths } from '../routes';
 import { formatDateTime } from '../utils/format';
 
 const MAX_COMMENT_LENGTH = 4000;
@@ -103,7 +104,7 @@ export default function TicketDetail() {
         setError(''); setBusy(true);
         try {
             await deleteTicket(id);
-            navigate('/tickets', { replace: true });
+            navigate(paths.panelTickets, { replace: true });
         } catch (err) {
             setError(getErrorMessage(err, 'Talep silinemedi.'));
             setBusy(false);
@@ -137,7 +138,7 @@ export default function TicketDetail() {
                 <h3 className="card-title">Talep bulunamadı</h3>
                 <p className="text-muted">Talep silinmiş olabilir ya da görüntüleme yetkiniz olmayabilir.</p>
                 {error && <div className="alert alert-error" role="alert">{error}</div>}
-                <Link to="/tickets" className="btn-secondary btn-inline">← Taleplere dön</Link>
+                <Link to={paths.panelTickets} className="btn-secondary btn-inline">← Taleplere dön</Link>
             </div>
         );
     }
@@ -148,7 +149,7 @@ export default function TicketDetail() {
 
     return (
         <>
-            <Link to="/tickets" className="back-link">← Taleplere dön</Link>
+            <Link to={paths.panelTickets} className="back-link">← Taleplere dön</Link>
 
             <div className="page-header">
                 <div>

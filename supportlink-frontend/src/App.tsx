@@ -1,37 +1,55 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import TicketDetail from './pages/TicketDetail';
 import Tickets from './pages/Tickets';
 import Users from './pages/Users';
+import { paths } from './routes';
 
 function App() {
     return (
         <AuthProvider>
             <BrowserRouter>
                 <Routes>
-                    <Route path="/login" element={<Login />} />
+                    {/* Herkese açık */}
+                    <Route path={paths.home} element={<Landing />} />
+                    {/* key: giriş ↔ kayıt arasında geçince form durumu sıfırlansın */}
+                    <Route path={paths.panelLogin} element={<Login key="login" mode="login" />} />
+                    <Route path={paths.panelRegister} element={<Login key="register" mode="register" />} />
 
-                    {/* Giriş yapılmış kullanıcılar */}
+                    {/* Yönetim paneli: giriş yapılmış kullanıcılar */}
                     <Route element={<ProtectedRoute />}>
                         <Route element={<AppLayout />}>
-                            <Route path="/tickets" element={<Tickets />} />
-                            <Route path="/tickets/:id" element={<TicketDetail />} />
+                            <Route path={paths.panelTickets} element={<Tickets />} />
+                            <Route path="/panel/tickets/:id" element={<TicketDetail />} />
 
                             {/* Yalnızca Admin */}
                             <Route element={<ProtectedRoute requireAdmin />}>
-                                <Route path="/users" element={<Users />} />
+                                <Route path={paths.panelUsers} element={<Users />} />
                             </Route>
                         </Route>
                     </Route>
+                    <Route path="/panel" element={<Navigate to={paths.panelTickets} replace />} />
 
-                    <Route path="*" element={<Navigate to="/tickets" replace />} />
+                    {/* Eski adresler (kaydedilmiş linkler bozulmasın) */}
+                    <Route path="/login" element={<Navigate to={paths.panelLogin} replace />} />
+                    <Route path="/tickets" element={<Navigate to={paths.panelTickets} replace />} />
+                    <Route path="/tickets/:id" element={<LegacyTicketRedirect />} />
+                    <Route path="/users" element={<Navigate to={paths.panelUsers} replace />} />
+
+                    <Route path="*" element={<Navigate to={paths.home} replace />} />
                 </Routes>
             </BrowserRouter>
         </AuthProvider>
     );
+}
+
+function LegacyTicketRedirect() {
+    const { id = '' } = useParams();
+    return <Navigate to={paths.ticketDetail(id)} replace />;
 }
 
 export default App;

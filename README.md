@@ -69,9 +69,21 @@ dotnet run --project SupportLink.Api --launch-profile http
 npm --prefix supportlink-frontend run dev
 ```
 
-- Uygulama: http://localhost:5173 → **"Hemen Kayıt Olun"** ile ilk şirketinizi oluşturun.
+- Tanıtım sayfası: http://localhost:5173 → **"Şirketinizi kaydedin"** ile ilk şirketinizi oluşturun.
+- Yönetim paneli: http://localhost:5173/panel/login
 - Swagger: http://localhost:5088/swagger
 - Hangfire paneli (yalnızca Development): http://localhost:5088/hangfire
+
+## Frontend Adresleri
+
+| Adres | Sayfa |
+|---|---|
+| `/` | Tanıtım sayfası |
+| `/panel/login`, `/panel/register` | Şirket girişi, yeni şirket kaydı |
+| `/panel/tickets`, `/panel/tickets/{id}` | Bilet listesi, bilet detayı ve yazışma |
+| `/panel/users` | Kullanıcı yönetimi (Admin) |
+
+Eski adresler (`/login`, `/tickets`, `/users`) yeni adreslere yönlendirilir. Tüm adresler `supportlink-frontend/src/routes.ts` dosyasında tanımlıdır.
 
 ## API Uç Noktaları
 

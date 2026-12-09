@@ -9,6 +9,7 @@ import {
 import { getAssignees } from '../api/usersApi';
 import { useAuth } from '../auth/useAuth';
 import { SlaStatus } from '../components/SlaStatus';
+import { paths } from '../routes';
 import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 10;
@@ -219,7 +220,7 @@ export default function Tickets() {
                                         data.items.map((t) => (
                                             <tr key={t.id} className={busyId === t.id ? 'row-busy' : undefined}>
                                                 <td>
-                                                    <Link to={`/tickets/${t.id}`} className="cell-title cell-link">{t.title}</Link>
+                                                    <Link to={paths.ticketDetail(t.id)} className="cell-title cell-link">{t.title}</Link>
                                                     <div className="cell-description">{t.description}</div>
                                                     <div className="cell-meta">{formatDateTime(t.createdAt)}</div>
                                                 </td>
