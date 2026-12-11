@@ -30,6 +30,7 @@ export default function Users() {
     const [loadError, setLoadError] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
     const [pending, setPending] = useState<PendingAction | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -102,97 +103,104 @@ export default function Users() {
 
     return (
         <>
-            <div className="dashboard-grid">
-                <div className="stack">
-                    {session && <PortalLinkCard companyCode={session.companyCode} />}
-                    <CreateUserCard companyCode={session?.companyCode ?? ''} onCreated={reload} />
+            <div className="panel-head">
+                <h1 className="panel-title">Kullanıcılar</h1>
+                <button type="button" className="btn-primary btn-auto" onClick={() => setCreateOpen(true)}>Kullanıcı ekle</button>
+            </div>
+
+            {session && <PortalLinkCard companyCode={session.companyCode} />}
+
+            <div className="card card-flush">
+                <div className="tabs" role="tablist" aria-label="Kullanıcı grupları">
+                    <button type="button" role="tab" id="tab-ekip" aria-controls="panel-users"
+                        aria-selected={tab === 'ekip'} className="tab" onClick={() => selectTab('ekip')}>
+                        Destek ekibi {users && <span className="tab-count">{team.length}</span>}
+                    </button>
+                    <button type="button" role="tab" id="tab-musteriler" aria-controls="panel-users"
+                        aria-selected={tab === 'musteriler'} className="tab" onClick={() => selectTab('musteriler')}>
+                        Müşteriler {users && <span className="tab-count">{customers.length}</span>}
+                    </button>
                 </div>
 
-                <div className="card card-flush">
-                    <div className="tabs" role="tablist" aria-label="Kullanıcı grupları">
-                        <button type="button" role="tab" id="tab-ekip" aria-controls="panel-users"
-                            aria-selected={tab === 'ekip'} className="tab" onClick={() => selectTab('ekip')}>
-                            Destek ekibi {users && <span className="tab-count">{team.length}</span>}
-                        </button>
-                        <button type="button" role="tab" id="tab-musteriler" aria-controls="panel-users"
-                            aria-selected={tab === 'musteriler'} className="tab" onClick={() => selectTab('musteriler')}>
-                            Müşteriler {users && <span className="tab-count">{customers.length}</span>}
-                        </button>
-                    </div>
+                <div id="panel-users" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+                    {loadError && <div className="alert alert-error users-alert" role="alert">{loadError}</div>}
 
-                    <div id="panel-users" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-                        {loadError && <div className="alert alert-error users-alert" role="alert">{loadError}</div>}
-
-                        {users === null ? (
-                            !loadError && <div className="users-loading"><SkeletonRows rows={4} label="Kullanıcılar yükleniyor" /></div>
-                        ) : tab === 'ekip' ? (
-                            <div className="table-scroll">
-                                <table className="modern-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Kullanıcı</th>
-                                            <th>Rol</th>
-                                            <th>Durum</th>
-                                            <th title="Üzerine atanmış açık ve devam eden talepler">Açık talep</th>
-                                            <th>Son giriş</th>
-                                            <th className="cell-actions"><span className="sr-only">İşlemler</span></th>
+                    {users === null ? (
+                        !loadError && <div className="users-loading"><SkeletonRows rows={4} label="Kullanıcılar yükleniyor" /></div>
+                    ) : tab === 'ekip' ? (
+                        <div className="table-scroll">
+                            <table className="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kullanıcı</th>
+                                        <th>Rol</th>
+                                        <th>Durum</th>
+                                        <th title="Üzerine atanmış açık ve devam eden talepler">Açık talep</th>
+                                        <th>Son giriş</th>
+                                        <th className="cell-actions"><span className="sr-only">İşlemler</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {team.map((u) => (
+                                        <tr key={u.id} className={u.isActive ? undefined : 'row-inactive'}>
+                                            <td className="cell-title">
+                                                {u.username}
+                                                {u.id === session?.userId && <span className="cell-meta">siz</span>}
+                                            </td>
+                                            <td><span className={`badge role-${u.role}`}>{roleLabels[u.role]}</span></td>
+                                            <td><ActiveState active={u.isActive} /></td>
+                                            <td className="cell-number">{u.openTicketCount}</td>
+                                            <td><LastLogin at={u.lastLoginAt} /></td>
+                                            <td className="cell-actions">{actionsFor(u)}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        {team.map((u) => (
-                                            <tr key={u.id} className={u.isActive ? undefined : 'row-inactive'}>
-                                                <td className="cell-title">
-                                                    {u.username}
-                                                    {u.id === session?.userId && <span className="cell-meta">siz</span>}
-                                                </td>
-                                                <td><span className={`badge role-${u.role}`}>{roleLabels[u.role]}</span></td>
-                                                <td><ActiveState active={u.isActive} /></td>
-                                                <td className="cell-number">{u.openTicketCount}</td>
-                                                <td><LastLogin at={u.lastLoginAt} /></td>
-                                                <td className="cell-actions">{actionsFor(u)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        ) : customers.length === 0 ? (
-                            <div className="users-empty">
-                                <p className="cell-title">Henüz müşteri yok</p>
-                                <p className="text-muted">
-                                    Portal linkini paylaştığınızda müşteriler kendi hesaplarını açar ve burada listelenir.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="table-scroll">
-                                <table className="modern-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Müşteri</th>
-                                            <th>Durum</th>
-                                            <th title="Açtığı açık ve devam eden talepler">Açık talep</th>
-                                            <th>Son giriş</th>
-                                            <th>Kayıt</th>
-                                            <th className="cell-actions"><span className="sr-only">İşlemler</span></th>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : customers.length === 0 ? (
+                        <div className="users-empty">
+                            <p className="cell-title">Henüz müşteri yok</p>
+                            <p className="text-muted">
+                                Portal linkini paylaştığınızda müşteriler kendi hesaplarını açar ve burada listelenir.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="table-scroll">
+                            <table className="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th>Müşteri</th>
+                                        <th>Durum</th>
+                                        <th title="Açtığı açık ve devam eden talepler">Açık talep</th>
+                                        <th>Son giriş</th>
+                                        <th>Kayıt</th>
+                                        <th className="cell-actions"><span className="sr-only">İşlemler</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {customers.map((u) => (
+                                        <tr key={u.id} className={u.isActive ? undefined : 'row-inactive'}>
+                                            <td className="cell-title">{u.username}</td>
+                                            <td><ActiveState active={u.isActive} /></td>
+                                            <td className="cell-number">{u.openTicketCount}</td>
+                                            <td><LastLogin at={u.lastLoginAt} /></td>
+                                            <td>{formatDateTime(u.createdAt)}</td>
+                                            <td className="cell-actions">{actionsFor(u)}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        {customers.map((u) => (
-                                            <tr key={u.id} className={u.isActive ? undefined : 'row-inactive'}>
-                                                <td className="cell-title">{u.username}</td>
-                                                <td><ActiveState active={u.isActive} /></td>
-                                                <td className="cell-number">{u.openTicketCount}</td>
-                                                <td><LastLogin at={u.lastLoginAt} /></td>
-                                                <td>{formatDateTime(u.createdAt)}</td>
-                                                <td className="cell-actions">{actionsFor(u)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
+
+            {/* Dışarı tıklamak kapatmaz: yazılanlar ya da gösterilen şifre kaybolmasın */}
+            <Dialog open={createOpen} title="Kullanıcı ekle" onClose={() => setCreateOpen(false)} closeOnBackdrop={false}>
+                <CreateUserBody companyCode={session?.companyCode ?? ''} initialRole={tab === 'ekip' ? 'Agent' : 'Customer'}
+                    onCreated={(role) => { selectTab(role === 'Customer' ? 'musteriler' : 'ekip'); reload(); }}
+                    onClose={() => setCreateOpen(false)} />
+            </Dialog>
 
             <Dialog open={pending !== null} title={dialogTitle(pending)} onClose={() => setPending(null)}>
                 {pending && (
@@ -363,13 +371,19 @@ function LastLogin({ at }: { at: string | null }) {
     return <time dateTime={at} title={formatDateTime(at)}>{formatRelative(at)}</time>;
 }
 
-function CreateUserCard({ companyCode, onCreated }: { companyCode: string; onCreated: () => void }) {
-    const toast = useToast();
+function CreateUserBody({ companyCode, initialRole, onCreated, onClose }: {
+    companyCode: string;
+    initialRole: UserRole;
+    onCreated: (role: UserRole) => void;
+    onClose: () => void;
+}) {
     const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [role, setRole] = useState<UserRole>('Agent');
+    const [password, setPassword] = useState(() => generateTemporaryPassword());
+    // Rol, pencere açıldığındaki sekmeye göre seçili gelir
+    const [role, setRole] = useState<UserRole>(initialRole);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
+    const [created, setCreated] = useState<string | null>(null);
 
     const handleCreate = async (e: FormEvent) => {
         e.preventDefault();
@@ -377,9 +391,8 @@ function CreateUserCard({ companyCode, onCreated }: { companyCode: string; onCre
         setSubmitting(true);
         try {
             await createUser({ username, password, role });
-            toast.show(`"${username.trim().toLowerCase()}" eklendi. Şirket kodu: ${companyCode}`);
-            setUsername(''); setPassword(''); setRole('Agent');
-            onCreated();
+            setCreated(username.trim().toLowerCase());
+            onCreated(role);
         } catch (err) {
             setError(getErrorMessage(err, 'Kullanıcı eklenemedi.'));
         } finally {
@@ -387,45 +400,60 @@ function CreateUserCard({ companyCode, onCreated }: { companyCode: string; onCre
         }
     };
 
-    return (
-        <div className="card card-muted">
-            <h3 className="card-title">Yeni Kullanıcı Ekle</h3>
-            <p className="card-subtitle">
-                Kullanıcı, <strong>{companyCode}</strong> şirket koduyla giriş yapacak.
-            </p>
+    if (created) {
+        return (
+            <>
+                <p className="dialog-text" role="status">
+                    <strong>{created}</strong> eklendi. Giriş bilgilerini kendisine iletin;
+                    şifre, pencereyi kapattıktan sonra tekrar gösterilmez.
+                </p>
+                <div>
+                    <span className="input-label">Geçici şifre</span>
+                    <CopyField value={password} label="Geçici şifre" />
+                </div>
+                <p className="dialog-text text-muted">Şirket kodu: <strong>{companyCode}</strong></p>
+                <div className="dialog-actions">
+                    <button type="button" className="btn-primary btn-auto" autoFocus onClick={onClose}>Tamam</button>
+                </div>
+            </>
+        );
+    }
 
-            <form onSubmit={handleCreate} className="form-stack">
-                {error && <div className="alert alert-error" role="alert">{error}</div>}
-                <div>
-                    <label className="input-label" htmlFor="newUsername">Kullanıcı Adı</label>
-                    <input id="newUsername" className="input-field" placeholder="örn: ayse.yilmaz"
-                        value={username} onChange={(e) => setUsername(e.target.value)}
-                        autoComplete="off" maxLength={50} required />
+    return (
+        <form onSubmit={handleCreate} className="form-stack">
+            {error && <div className="alert alert-error" role="alert">{error}</div>}
+            <div>
+                <label className="input-label" htmlFor="newUsername">Kullanıcı adı</label>
+                <input id="newUsername" className="input-field" placeholder="örn: ayse.yilmaz" autoFocus
+                    value={username} onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="off" maxLength={50} required />
+            </div>
+            <div>
+                <label className="input-label" htmlFor="newRole">Rol</label>
+                <select id="newRole" className="select-field" value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}>
+                    {roles.map((r) => <option key={r} value={r}>{roleLabels[r]}</option>)}
+                </select>
+            </div>
+            <div>
+                <label className="input-label" htmlFor="newPassword">Geçici şifre</label>
+                <div className="copy-row">
+                    <input id="newPassword" className="input-field input-mono"
+                        value={password} onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="off" spellCheck={false} minLength={8} maxLength={128} required />
+                    <button type="button" className="btn-secondary" onClick={() => setPassword(generateTemporaryPassword())}>
+                        Yeni öner
+                    </button>
                 </div>
-                <div>
-                    <label className="input-label" htmlFor="newPassword">Geçici Şifre</label>
-                    <div className="copy-row">
-                        <input id="newPassword" className="input-field input-mono"
-                            value={password} onChange={(e) => setPassword(e.target.value)}
-                            autoComplete="off" spellCheck={false} required />
-                        <button type="button" className="btn-secondary" onClick={() => setPassword(generateTemporaryPassword())}>
-                            Öner
-                        </button>
-                    </div>
-                    <small className="input-hint">En az 8 karakter; en az bir harf ve bir rakam.</small>
-                </div>
-                <div>
-                    <label className="input-label" htmlFor="newRole">Rol</label>
-                    <select id="newRole" className="select-field" value={role}
-                        onChange={(e) => setRole(e.target.value as UserRole)}>
-                        {roles.map((r) => <option key={r} value={r}>{roleLabels[r]}</option>)}
-                    </select>
-                </div>
-                <button type="submit" className="btn-primary" disabled={submitting}>
-                    {submitting ? 'Ekleniyor...' : 'Kullanıcıyı Ekle'}
+                <small className="input-hint">En az 8 karakter; en az bir harf ve bir rakam.</small>
+            </div>
+            <div className="dialog-actions">
+                <button type="button" className="btn-secondary btn-auto" onClick={onClose}>Vazgeç</button>
+                <button type="submit" className="btn-primary btn-auto" disabled={submitting}>
+                    {submitting ? 'Ekleniyor...' : 'Kullanıcıyı ekle'}
                 </button>
-            </form>
-        </div>
+            </div>
+        </form>
     );
 }
 
@@ -458,12 +486,12 @@ function PortalLinkCard({ companyCode }: { companyCode: string }) {
     const url = `${window.location.origin}${paths.portal(companyCode)}`;
 
     return (
-        <div className="card">
-            <h3 className="card-title">Müşteri portalı linkiniz</h3>
-            <p className="card-subtitle">
-                Bu linki müşterilerinize verin. Müşteriler kendi hesaplarını açar ve taleplerini buradan iletir.
-            </p>
+        <section className="card portal-link" aria-labelledby="portalLinkTitle">
+            <div>
+                <h2 id="portalLinkTitle" className="card-title">Müşteri portalı linkiniz</h2>
+                <p className="text-muted">Müşterileriniz bu linkten hesap açar ve talep iletir.</p>
+            </div>
             <CopyField value={url} label="Müşteri portalı linki" />
-        </div>
+        </section>
     );
 }

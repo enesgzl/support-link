@@ -1,180 +1,194 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getErrorMessage } from '../api/errors';
 import { assignTicket, deleteTicket, updateTicketStatus } from '../api/ticketsApi';
-import {
-    priorityLabels, roleLabels, statuses, statusLabels,
-    type AssigneeDto, type TicketStatus,
-    ticketRef,
-} from '../api/types';
-import { getAssignees } from '../api/usersApi';
+import { priorityLabels, statuses, statusLabels, ticketRef, type TicketDto, type TicketStatus } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { AssigneeSelect } from '../components/AssigneeSelect';
+import { Dialog } from '../components/Dialog';
+import { SkeletonBlock } from '../components/Skeleton';
 import { SlaStatus } from '../components/SlaStatus';
 import { TicketConversation } from '../components/TicketConversation';
+import { StatusPill } from '../components/portal/StatusPill';
+import { useAssignees } from '../hooks/useAssignees';
+import { usePanelContext } from '../hooks/usePanelContext';
 import { useTicketWithComments } from '../hooks/useTicketWithComments';
+import { useToast } from '../hooks/useToast';
 import { paths } from '../routes';
 import { formatDateTime } from '../utils/format';
 
-// Panel: bilet detayı (destek ekibi için durum/atama kontrolleriyle)
+// Panel: talep detayı. Solda yazışma, sağda durum/atama işlemleri.
 export default function TicketDetail() {
     const { id = '' } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+    const toast = useToast();
     const { session, isAdmin, isStaff } = useAuth();
-    const { ticket, comments, loading, notFound, loadError, reload } = useTicketWithComments(id);
+    const { refreshSummary } = usePanelContext();
+    const { ticket, comments, loading, notFound, reload } = useTicketWithComments(id);
+    const assignees = useAssignees();
 
-    const [assignees, setAssignees] = useState<AssigneeDto[]>([]);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
     const [busy, setBusy] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
 
-    // Destek ekibi: atama listesi
-    useEffect(() => {
-        if (!isStaff) return;
-        let cancelled = false;
-        getAssignees()
-            .then((result) => { if (!cancelled) setAssignees(result); })
-            .catch(() => { /* Atama listesi boş kalır */ });
-        return () => { cancelled = true; };
-    }, [isStaff]);
+    // Listeden gelindiyse aynı filtrelerle geri dönülür (Tickets.tsx bu bilgiyi linke ekler)
+    const listSearch = (location.state as { listSearch?: string } | null)?.listSearch ?? '';
+    const backTo = paths.panelTickets + listSearch;
 
-    const runAction = async (action: () => Promise<unknown>, successMessage: string) => {
-        setError(''); setSuccess('');
+    const refresh = async () => {
+        refreshSummary();
+        await reload();
+    };
+
+    const runAction = async (action: () => Promise<unknown>, message: string) => {
         setBusy(true);
         try {
             await action();
-            setSuccess(successMessage);
-            await reload();
+            toast.show(message);
+            await refresh();
         } catch (err) {
-            setError(getErrorMessage(err, 'İşlem başarısız oldu.'));
+            toast.show(getErrorMessage(err, 'İşlem başarısız oldu.'), 'error');
         } finally {
             setBusy(false);
         }
     };
 
-    const handleStatusChange = (status: TicketStatus) =>
-        runAction(() => updateTicketStatus(id, status), `Durum "${statusLabels[status]}" olarak güncellendi.`);
+    const handleStatus = (status: TicketStatus) =>
+        void runAction(() => updateTicketStatus(id, status), `Durum "${statusLabels[status]}" oldu.`);
 
     const handleAssign = (userId: string) => {
         const name = assignees.find((a) => a.id === userId)?.username ?? '';
-        void runAction(() => assignTicket(id, userId || null), userId ? `Talep ${name} kullanıcısına atandı.` : 'Atama kaldırıldı.');
+        void runAction(() => assignTicket(id, userId || null),
+            userId ? `Talep ${name} kullanıcısına atandı.` : 'Atama kaldırıldı.');
     };
 
+    const handleDeleted = () => {
+        toast.show('Talep silindi.');
+        navigate(backTo, { replace: true });
+    };
+
+    const backLink = <Link to={backTo} className="back-link">← Taleplere dön</Link>;
+
+    if (loading) {
+        return (
+            <div aria-busy="true">
+                {backLink}
+                <span className="sr-only">Talep yükleniyor...</span>
+                <SkeletonBlock height={56} />
+                <div className="detail-grid">
+                    <SkeletonBlock height={360} />
+                    <SkeletonBlock height={260} />
+                </div>
+            </div>
+        );
+    }
+
+    if (!ticket) {
+        return (
+            <div className="card empty-state">
+                <h1 className="card-title">{notFound ? 'Talep bulunamadı' : 'Talep yüklenemedi'}</h1>
+                <p className="text-muted">
+                    {notFound
+                        ? 'Talep silinmiş olabilir ya da görüntüleme yetkiniz olmayabilir.'
+                        : 'Bağlantınızı kontrol edip sayfayı yenileyin.'}
+                </p>
+                <Link to={backTo} className="btn-secondary btn-inline">← Taleplere dön</Link>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            {backLink}
+
+            <div className="page-header">
+                <h1 className="page-title"><span className="ticket-ref">{ticketRef(ticket.number)}</span>{ticket.title}</h1>
+                <div className="page-meta">
+                    <StatusPill status={ticket.status} />
+                    <span className={`badge priority-${ticket.priority}`}>{priorityLabels[ticket.priority]}</span>
+                    {ticket.isSlaBreached && <SlaStatus ticket={ticket} />}
+                </div>
+            </div>
+
+            <div className="detail-grid">
+                <TicketConversation key={ticket.id} ticket={ticket} comments={comments} currentUserId={session?.userId}
+                    isStaff={isStaff} onCommentAdded={refresh} />
+
+                <aside className="detail-side" aria-label="Talep işlemleri">
+                    <div className="card detail-controls">
+                        <div>
+                            <span className="input-label">Durum</span>
+                            <select className="select-field select-sm" aria-label="Durum" value={ticket.status} disabled={busy}
+                                onChange={(e) => handleStatus(e.target.value as TicketStatus)}>
+                                {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <span className="input-label">Sorumlu</span>
+                            <AssigneeSelect ticket={ticket} assignees={assignees} disabled={busy} label="Sorumlu"
+                                onChange={handleAssign} />
+                        </div>
+                    </div>
+
+                    <div className="card detail-info">
+                        <dl className="detail-list">
+                            <dt>SLA</dt>
+                            <dd><SlaStatus ticket={ticket} /></dd>
+                            <dt>Açan</dt>
+                            <dd>{ticket.createdByUserId === session?.userId ? 'Siz' : ticket.createdByUsername ?? '—'}</dd>
+                            <dt>Oluşturulma</dt>
+                            <dd>{formatDateTime(ticket.createdAt)}</dd>
+                            <dt>Son hareket</dt>
+                            <dd>{formatDateTime(ticket.lastActivityAt)}</dd>
+                        </dl>
+
+                        {isAdmin && (
+                            <button type="button" className="btn-danger btn-sm detail-delete" onClick={() => setDeleteOpen(true)}>
+                                Talebi sil
+                            </button>
+                        )}
+                    </div>
+                </aside>
+            </div>
+
+            <Dialog open={deleteOpen} title={`${ticketRef(ticket.number)} silinsin mi?`} onClose={() => setDeleteOpen(false)}>
+                <DeleteTicketBody ticket={ticket} onDeleted={handleDeleted} onClose={() => setDeleteOpen(false)} />
+            </Dialog>
+        </>
+    );
+}
+
+function DeleteTicketBody({ ticket, onDeleted, onClose }: {
+    ticket: TicketDto;
+    onDeleted: () => void;
+    onClose: () => void;
+}) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
     const handleDelete = async () => {
-        if (!ticket || !window.confirm(`"${ticket.title}" talebi silinsin mi?`)) return;
-        setError(''); setBusy(true);
+        setError('');
+        setBusy(true);
         try {
-            await deleteTicket(id);
-            navigate(paths.panelTickets, { replace: true });
+            await deleteTicket(ticket.id);
+            onDeleted();
         } catch (err) {
             setError(getErrorMessage(err, 'Talep silinemedi.'));
             setBusy(false);
         }
     };
 
-    if (loading) {
-        return <p className="text-muted">Yükleniyor...</p>;
-    }
-
-    if (notFound || !ticket) {
-        return (
-            <div className="card empty-state">
-                <h3 className="card-title">Talep bulunamadı</h3>
-                <p className="text-muted">Talep silinmiş olabilir ya da görüntüleme yetkiniz olmayabilir.</p>
-                {loadError && <div className="alert alert-error" role="alert">{loadError}</div>}
-                <Link to={paths.panelTickets} className="btn-secondary btn-inline">← Taleplere dön</Link>
-            </div>
-        );
-    }
-
-    const isOwnTicket = ticket.createdByUserId === session?.userId;
-
     return (
         <>
-            <Link to={paths.panelTickets} className="back-link">← Taleplere dön</Link>
-
-            <div className="page-header">
-                <div>
-                    <h2 className="page-title"><span className="ticket-ref">{ticketRef(ticket.number)}</span>{ticket.title}</h2>
-                    <div className="page-meta">
-                        <span className={`badge priority-${ticket.priority}`}>{priorityLabels[ticket.priority]}</span>
-                        <span className={`badge status-${ticket.status}`}>{statusLabels[ticket.status]}</span>
-                        <span className="text-muted">
-                            {isOwnTicket ? 'Sizin talebiniz' : `${ticket.createdByUsername ?? 'Müşteri'} açtı`}, {formatDateTime(ticket.createdAt)}
-                        </span>
-                    </div>
-                </div>
-            </div>
-
             {error && <div className="alert alert-error" role="alert">{error}</div>}
-            {success && <div className="alert alert-success" role="status">{success}</div>}
-
-            <div className="detail-grid">
-                {/* SOL: açıklama + yazışma */}
-                <div className="detail-main">
-                    <div className="card">
-                        <h3 className="card-title">Açıklama</h3>
-                        <p className="ticket-description">{ticket.description}</p>
-                    </div>
-
-                    <TicketConversation ticket={ticket} comments={comments} currentUserId={session?.userId}
-                        isStaff={isStaff} onCommentAdded={reload} />
-                </div>
-
-                {/* SAĞ: talep bilgileri ve işlemler */}
-                <div className="card detail-side">
-                    <h3 className="card-title">Talep Bilgileri</h3>
-                    <dl className="detail-list">
-                        <dt>Durum</dt>
-                        <dd>
-                            {isStaff ? (
-                                <select className="select-field select-sm" aria-label="Durumu değiştir"
-                                    value={ticket.status} disabled={busy}
-                                    onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}>
-                                    {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
-                                </select>
-                            ) : (
-                                <span className={`badge status-${ticket.status}`}>{statusLabels[ticket.status]}</span>
-                            )}
-                        </dd>
-
-                        <dt>Öncelik</dt>
-                        <dd><span className={`badge priority-${ticket.priority}`}>{priorityLabels[ticket.priority]}</span></dd>
-
-                        <dt>Talebi açan</dt>
-                        <dd>{ticket.createdByUsername ?? '—'}</dd>
-
-                        <dt>SLA</dt>
-                        <dd><SlaStatus ticket={ticket} /></dd>
-
-                        <dt>Oluşturulma</dt>
-                        <dd>{formatDateTime(ticket.createdAt)}</dd>
-
-                        <dt>Son güncelleme</dt>
-                        <dd>{formatDateTime(ticket.updatedAt)}</dd>
-
-                        <dt>Atanan</dt>
-                        <dd>
-                            {isStaff ? (
-                                <select className="select-field select-sm" aria-label="Talebi ata"
-                                    value={ticket.assignedToUserId ?? ''} disabled={busy}
-                                    onChange={(e) => handleAssign(e.target.value)}>
-                                    <option value="">— Atanmamış —</option>
-                                    {assignees.filter((u) => u.isActive || u.id === ticket.assignedToUserId).map((u) => (
-                                        <option key={u.id} value={u.id}>{u.username} ({roleLabels[u.role]})</option>
-                                    ))}
-                                </select>
-                            ) : (
-                                <span>{ticket.assignedToUsername ?? 'Henüz atanmadı'}</span>
-                            )}
-                        </dd>
-                    </dl>
-
-                    {isAdmin && (
-                        <button type="button" className="btn-danger btn-block" disabled={busy} onClick={handleDelete}>
-                            Talebi Sil
-                        </button>
-                    )}
-                </div>
+            <p className="dialog-text">
+                “{ticket.title}” talebi ve yazışması silinir; talebi açan kişi de artık göremez. Bu işlem panelden geri alınamaz.
+            </p>
+            <div className="dialog-actions">
+                <button type="button" className="btn-secondary btn-auto" onClick={onClose}>Vazgeç</button>
+                <button type="button" className="btn-danger btn-auto" disabled={busy} onClick={handleDelete}>
+                    {busy ? 'Siliniyor...' : 'Talebi sil'}
+                </button>
             </div>
         </>
     );

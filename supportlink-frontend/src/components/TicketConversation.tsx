@@ -13,13 +13,12 @@ interface TicketConversationProps {
     isStaff: boolean;
     // Yorum eklendikten sonra bilet ve yazışma yeniden yüklenir (durum da değişebilir)
     onCommentAdded: () => Promise<void>;
-    // thread: panelin kart listesi, chat: portalın sohbet görünümü (müşteri sağda, destek solda)
-    variant?: 'thread' | 'chat';
 }
 
-// Bilet yazışması: liste + yorum formu (panel ve müşteri portalı ortak kullanır)
+// Talep yazışması: sohbet + yanıt formu. Bakan taraf hep sağdadır:
+// portalda müşterinin, panelde destek ekibinin mesajları sağda görünür.
 export function TicketConversation({
-    ticket, comments, currentUserId, isStaff, onCommentAdded, variant = 'thread',
+    ticket, comments, currentUserId, isStaff, onCommentAdded,
 }: TicketConversationProps) {
     const toast = useToast();
     const [body, setBody] = useState('');
@@ -29,7 +28,6 @@ export function TicketConversation({
 
     const isClosed = ticket.status === 'Closed';
     const internal = isStaff && isInternal;
-    const isChat = variant === 'chat';
 
     const send = async () => {
         if (!body.trim() || posting) return;
@@ -68,15 +66,15 @@ export function TicketConversation({
     const form = isClosed ? (
         <div className="alert alert-info">Bu talep kapatıldı; yeni mesaj eklenemez.</div>
     ) : (
-        <form onSubmit={handleSubmit} className={isChat ? 'chat-composer' : 'comment-form'}>
+        <form onSubmit={handleSubmit} className="chat-composer">
             {error && <div className="alert alert-error" role="alert">{error}</div>}
             {reopenHint && <p className="chat-hint">{reopenHint}</p>}
-            <label className={isChat ? 'sr-only' : 'input-label'} htmlFor="commentBody">
-                {internal ? 'İç not' : isChat ? 'Mesajınız' : 'Yanıtınız'}
+            <label className="sr-only" htmlFor="commentBody">
+                {internal ? 'İç not' : isStaff ? 'Yanıtınız' : 'Mesajınız'}
             </label>
             <textarea id="commentBody" className={`textarea-field${internal ? ' textarea-internal' : ''}`}
-                rows={isChat ? 3 : 4} maxLength={ticketLimits.commentMax} value={body}
-                placeholder={internal ? 'Yalnızca destek ekibinin göreceği not...' : 'Mesajınızı yazın...'}
+                rows={isStaff ? 4 : 3} maxLength={ticketLimits.commentMax} value={body}
+                placeholder={internal ? 'Yalnızca destek ekibinin göreceği not...' : isStaff ? 'Müşteriye yanıt yazın...' : 'Mesajınızı yazın...'}
                 onChange={(e) => setBody(e.target.value)} onKeyDown={handleKeyDown} required />
             <div className="comment-form-actions">
                 {isStaff ? (
@@ -97,48 +95,31 @@ export function TicketConversation({
         </form>
     );
 
-    if (isChat) {
-        return (
-            <section className="chat" aria-labelledby="chatTitle">
-                <h3 id="chatTitle" className="chat-title">Yazışma</h3>
-                <ol className="chat-list">
-                    {/* Talebin açıklaması sohbetin ilk mesajıdır */}
-                    <ChatMessage own author="Siz" createdAt={ticket.createdAt} body={ticket.description} />
-                    {comments.map((c) => {
-                        const own = c.authorUserId === currentUserId;
-                        return (
-                            <ChatMessage key={c.id} own={own} createdAt={c.createdAt} body={c.body}
-                                author={own ? 'Siz' : c.authorUsername} fromStaff={c.authorRole !== 'Customer'} />
-                        );
-                    })}
-                </ol>
-                {comments.length === 0 && !isClosed && (
-                    <p className="chat-waiting">Destek ekibi talebinizi inceleyip buradan yanıt verecek.</p>
-                )}
-                {form}
-            </section>
-        );
-    }
+    const openedByMe = ticket.createdByUserId === currentUserId;
 
     return (
-        <div className="card">
-            <h3 className="card-title">Yazışma</h3>
-            <p className="card-subtitle">
-                {isStaff ? 'İç notları yalnızca destek ekibi görür.' : 'Destek ekibiyle bu talep üzerinden yazışabilirsiniz.'}
-            </p>
-
-            {comments.length === 0 ? (
-                <p className="text-muted comment-empty">Henüz yazışma yok.</p>
-            ) : (
-                <ul className="comment-list">
-                    {comments.map((c) => (
-                        <CommentItem key={c.id} comment={c} isOwn={c.authorUserId === currentUserId} />
-                    ))}
-                </ul>
+        <section className="chat" aria-labelledby="chatTitle">
+            <h2 id="chatTitle" className="chat-title">Yazışma</h2>
+            <ol className="chat-list">
+                {/* Talebin açıklaması sohbetin ilk mesajıdır */}
+                <ChatMessage own={!isStaff} createdAt={ticket.createdAt} body={ticket.description}
+                    author={openedByMe ? 'Siz' : ticket.createdByUsername ?? 'Müşteri'} />
+                {comments.map((c) => {
+                    const byMe = c.authorUserId === currentUserId;
+                    const byStaff = c.authorRole !== 'Customer';
+                    return (
+                        <ChatMessage key={c.id} createdAt={c.createdAt} body={c.body} author={byMe ? 'Siz' : c.authorUsername}
+                            own={isStaff ? byStaff : byMe} fromStaff={!isStaff && byStaff} internal={c.isInternal} />
+                    );
+                })}
+            </ol>
+            {comments.length === 0 && !isClosed && (
+                <p className="chat-waiting">
+                    {isStaff ? 'Bu talebe henüz yanıt yazılmadı.' : 'Destek ekibi talebinizi inceleyip buradan yanıt verecek.'}
+                </p>
             )}
-
             {form}
-        </div>
+        </section>
     );
 }
 
@@ -147,35 +128,22 @@ interface ChatMessageProps {
     author: string;
     createdAt: string;
     body: string;
+    // Portalda: mesaj destek ekibinden
     fromStaff?: boolean;
+    // Yalnızca destek ekibinin gördüğü not
+    internal?: boolean;
 }
 
-function ChatMessage({ own, author, createdAt, body, fromStaff = false }: ChatMessageProps) {
+function ChatMessage({ own, author, createdAt, body, fromStaff = false, internal = false }: ChatMessageProps) {
     return (
-        <li className={`chat-msg${own ? ' chat-own' : ''}${fromStaff ? ' chat-staff' : ''}`}>
+        <li className={`chat-msg${own ? ' chat-own' : ''}${fromStaff ? ' chat-staff' : ''}${internal ? ' chat-internal' : ''}`}>
             <div className="chat-meta">
                 <span className="chat-author">{author}</span>
                 {fromStaff && <span className="chat-role">Destek ekibi</span>}
+                {internal && <span className="chat-note">İç not</span>}
                 <time dateTime={createdAt} title={formatDateTime(createdAt)}>{formatRelative(createdAt)}</time>
             </div>
             <p className="chat-bubble">{body}</p>
-        </li>
-    );
-}
-
-function CommentItem({ comment, isOwn }: { comment: TicketCommentDto; isOwn: boolean }) {
-    const fromStaff = comment.authorRole !== 'Customer';
-    const classes = ['comment', comment.isInternal && 'comment-internal', isOwn && 'comment-own'].filter(Boolean).join(' ');
-
-    return (
-        <li className={classes}>
-            <div className="comment-head">
-                <span className="comment-author">{isOwn ? 'Siz' : comment.authorUsername}</span>
-                {fromStaff && <span className="badge role-Agent">Destek Ekibi</span>}
-                {comment.isInternal && <span className="badge badge-internal">İç not</span>}
-                <span className="comment-date">{formatDateTime(comment.createdAt)}</span>
-            </div>
-            <p className="comment-body">{comment.body}</p>
         </li>
     );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { getErrorMessage } from '../api/errors';
 import { assignTicket, getTickets, updateTicketStatus } from '../api/ticketsApi';
 import {
@@ -7,10 +7,11 @@ import {
     type AssigneeDto, type PagedResult, type StaffTicketSummaryDto, type TicketDto, type TicketGroup,
     type TicketStatus, type TicketView,
 } from '../api/types';
-import { getAssignees } from '../api/usersApi';
+import { AssigneeSelect } from '../components/AssigneeSelect';
 import { NewTicketDialog } from '../components/NewTicketDialog';
 import { SkeletonRows } from '../components/Skeleton';
 import { SlaStatus } from '../components/SlaStatus';
+import { useAssignees } from '../hooks/useAssignees';
 import { usePanelContext } from '../hooks/usePanelContext';
 import { useToast } from '../hooks/useToast';
 import { paths } from '../routes';
@@ -78,7 +79,7 @@ export default function Tickets() {
     const [result, setResult] = useState<ListResult | null>(null);
     const [lastData, setLastData] = useState<PagedResult<TicketDto> | null>(null);
     const [version, setVersion] = useState(0);
-    const [assignees, setAssignees] = useState<AssigneeDto[]>([]);
+    const assignees = useAssignees();
     const [busyId, setBusyId] = useState<string | null>(null);
     const [newOpen, setNewOpen] = useState(false);
 
@@ -141,14 +142,6 @@ export default function Tickets() {
         }, SEARCH_DELAY_MS);
         return () => window.clearTimeout(timer);
     }, [searchText, search, setParams]);
-
-    useEffect(() => {
-        let cancelled = false;
-        getAssignees()
-            .then((list) => { if (!cancelled) setAssignees(list); })
-            .catch(() => { /* Atama listesi yalnızca mevcut sorumluyu gösterir */ });
-        return () => { cancelled = true; };
-    }, []);
 
     const clearFilters = () => {
         setSearchText('');
@@ -296,16 +289,15 @@ interface TicketRowProps {
 }
 
 function TicketRow({ ticket: t, assignees, busy, onStatus, onAssign }: TicketRowProps) {
+    const { search } = useLocation();
     const isActive = t.status === 'Open' || t.status === 'InProgress';
-    const options = assignees.filter((u) => u.isActive || u.id === t.assignedToUserId);
-    // Mevcut sorumlu listede yoksa (ör. liste yüklenemedi) yine de adıyla görünsün
-    const missing = t.assignedToUserId && !options.some((u) => u.id === t.assignedToUserId);
     const ref = ticketRef(t.number);
 
     return (
         <li className={`tl-row${t.isSlaBreached ? ' is-breached' : ''}${busy ? ' is-busy' : ''}`}>
             <div className="tl-main">
-                <Link to={paths.ticketDetail(t.id)} className="tl-title">
+                {/* Detaydan dönünce aynı filtreler açılsın */}
+                <Link to={paths.ticketDetail(t.id)} state={{ listSearch: search }} className="tl-title">
                     <span className="ticket-ref">{ref}</span>{t.title}
                 </Link>
                 <div className="tl-meta">
@@ -320,12 +312,7 @@ function TicketRow({ ticket: t, assignees, busy, onStatus, onAssign }: TicketRow
                 onChange={(e) => onStatus(e.target.value as TicketStatus)}>
                 {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
             </select>
-            <select className="select-field select-sm" aria-label={`${ref} sorumlusu`} value={t.assignedToUserId ?? ''} disabled={busy}
-                onChange={(e) => onAssign(e.target.value)}>
-                <option value="">Atanmamış</option>
-                {missing && <option value={t.assignedToUserId ?? ''}>{t.assignedToUsername ?? 'Atanmış'}</option>}
-                {options.map((u) => <option key={u.id} value={u.id}>{u.username}</option>)}
-            </select>
+            <AssigneeSelect ticket={t} assignees={assignees} disabled={busy} label={`${ref} sorumlusu`} onChange={onAssign} />
         </li>
     );
 }

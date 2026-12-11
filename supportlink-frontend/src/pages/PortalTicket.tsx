@@ -80,7 +80,7 @@ export default function PortalTicket() {
 
             <div className="pt-grid">
                 <TicketConversation ticket={ticket} comments={comments} currentUserId={session?.userId}
-                    isStaff={false} onCommentAdded={reload} variant="chat" />
+                    isStaff={false} onCommentAdded={reload} />
 
                 <aside className="pt-side">
                     <div className="pt-box">

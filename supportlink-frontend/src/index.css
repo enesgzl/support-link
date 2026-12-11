@@ -77,20 +77,6 @@ body {
   padding: 0 32px;
 }
 
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 24px;
-  align-items: start;
-}
-
-/* Grid öğeleri içerik (geniş tablo) kadar büyümesin; tablo kendi içinde kaydırılsın */
-.dashboard-grid > * { min-width: 0; }
-
-@media (max-width: 1024px) {
-  .dashboard-grid { grid-template-columns: 1fr; }
-}
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -256,10 +242,8 @@ body {
 }
 
 /* Kartlar */
-.card-muted { background: #f8fafc; }
 .card-flush { padding: 0; overflow: hidden; }
 .card-title { font-size: 16px; margin-bottom: 4px; }
-.card-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
 
 /* Tablo yardımcıları */
 .select-sm { width: auto; padding: 6px 10px; font-size: 13px; }
@@ -283,7 +267,6 @@ body {
 
 /* Buton yardımcıları */
 .btn-auto { width: auto; }
-.btn-block { width: 100%; margin-top: 20px; }
 .btn-inline { display: inline-block; margin-top: 16px; text-decoration: none; }
 
 .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; margin: 16px 0 0; }
@@ -312,17 +295,8 @@ body {
   align-items: start;
 }
 .detail-grid > * { min-width: 0; }
-.detail-main { display: flex; flex-direction: column; gap: 24px; }
 @media (max-width: 1024px) {
   .detail-grid { grid-template-columns: 1fr; }
-}
-
-.ticket-description {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 .detail-list {
@@ -335,31 +309,10 @@ body {
 }
 .detail-list dt { color: var(--text-muted); font-size: 13px; font-weight: 600; }
 .detail-list dd { min-width: 0; }
-.detail-list .select-sm { width: 100%; }
 
 .empty-state { max-width: 520px; margin: 40px auto; text-align: center; }
 
 /* Yazışma */
-.comment-empty { padding: 8px 0 4px; }
-.comment-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-
-.comment {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: var(--surface);
-}
-.comment-own { background: #f8fafc; }
-.comment-internal { background: #fffbeb; border-color: #fde68a; }
-
-.comment-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.comment-author { font-weight: 600; font-size: 14px; }
-.comment-date { margin-left: auto; font-size: 12px; color: #94a3b8; }
-.comment-body { font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.badge-internal { background: #fef3c7; color: #92400e; }
-
-.comment-form { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
 .textarea-internal { background: #fffbeb; border-color: #fcd34d; }
 .comment-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 
@@ -460,9 +413,6 @@ a.btn-link { text-decoration: none; }
   .lp-header-actions .lp-btn-quiet { display: none; }
   .lp-section { padding: 64px 0; }
 }
-
-/* Dikey kart yığını (ör. kullanıcılar sayfasının sol sütunu) */
-.stack { display: flex; flex-direction: column; gap: 24px; }
 
 /* Kopyalanabilir link satırı */
 .copy-row { display: flex; gap: 8px; }
@@ -1337,4 +1287,30 @@ a.btn-link { text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .drawer[open] { animation: none; }
+}
+
+/* Talep detayı */
+.panel .page-title { font-size: 26px; letter-spacing: -0.02em; line-height: 1.2; }
+.page-meta { gap: 12px; }
+.detail-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; }
+.detail-side .select-field { width: 100%; }
+.detail-side .card { padding: 20px; }
+.detail-side .detail-list { margin-top: 0; }
+.detail-side .cell-meta { margin-top: 0; font-size: 14px; color: inherit; }
+.detail-controls { display: grid; gap: 14px; }
+.detail-delete { margin-top: 20px; }
+.chat-note { font-weight: 700; color: #92400e; }
+.chat-internal .chat-bubble, .chat-own.chat-internal .chat-bubble { background: #fff8e6; border: 1px dashed var(--lp-amber); color: var(--lp-ink); }
+
+/* Kullanıcılar */
+.portal-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px 24px; margin-bottom: 20px; }
+
+@media (max-width: 1024px) {
+  /* Dar ekranda durum/sorumlu yazışmanın üstünde, bilgiler altında */
+  .detail-side { display: contents; }
+  .detail-controls { grid-template-columns: 1fr 1fr; order: -1; }
+  .detail-grid { gap: 16px; }
+}
+@media (max-width: 720px) {
+  .portal-link { grid-template-columns: minmax(0, 1fr); }
 }
