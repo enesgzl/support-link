@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using SupportLink.Application.Common.Exceptions;
 using SupportLink.Application.Common.Interfaces;
 using SupportLink.Application.Common.Models;
 using SupportLink.Application.Common.Search;
@@ -22,6 +23,10 @@ public class GetTicketsQueryHandler : IRequestHandler<GetTicketsQuery, PagedResu
 
     public async Task<PagedResult<TicketDto>> Handle(GetTicketsQuery request, CancellationToken cancellationToken)
     {
+        // Görünümler ekip içi bilgidir (atama, SLA)
+        if (request.View.HasValue && !_currentUser.IsStaff)
+            throw new ForbiddenException();
+
         // Global Query Filter sadece isteği atan şirketin biletlerini getirir.
         var query = _context.Tickets.AsNoTracking();
 
@@ -41,6 +46,9 @@ public class GetTicketsQueryHandler : IRequestHandler<GetTicketsQuery, PagedResu
             query = query.Where(t => (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress) && t.LastPublicReplyByStaff);
         else if (request.Group == TicketGroup.Done)
             query = query.Where(t => t.Status == TicketStatus.Resolved || t.Status == TicketStatus.Closed);
+
+        if (request.View.HasValue)
+            query = query.WhereView(request.View.Value, _currentUser.UserId);
 
         if (!string.IsNullOrWhiteSpace(request.Search))
             query = ApplySearch(query, request.Search);

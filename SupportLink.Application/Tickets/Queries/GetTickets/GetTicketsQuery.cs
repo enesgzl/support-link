@@ -14,6 +14,9 @@ public class GetTicketsQuery : IRequest<PagedResult<TicketDto>>
     // Done: Çözüldü + Kapandı (Status ile birlikte verilirse ikisi de uygulanır)
     public TicketGroup? Group { get; set; }
 
+    // Panelin özet kartı (yalnızca destek ekibi; müşteri gönderirse 403)
+    public TicketView? View { get; set; }
+
     // Başlıkta (Türkçe karakterlere duyarsız) ya da talep numarasında ("1024", "#1024") arama
     public string? Search { get; set; }
 

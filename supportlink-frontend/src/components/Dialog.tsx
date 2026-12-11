@@ -4,12 +4,14 @@ interface DialogProps {
     open: boolean;
     title: string;
     onClose: () => void;
+    // Karartılmış alana tıklamak pencereyi kapatsın mı (varsayılan: evet)
+    closeOnBackdrop?: boolean;
     children: ReactNode;
 }
 
 // Tarayıcının yerel <dialog> öğesi: odak pencerede kalır, Esc ile kapanır, arka plan etkisizleşir.
 // İçerik yalnızca açıkken çizilir; her açılışta form alanları sıfırdan başlar.
-export function Dialog({ open, title, onClose, children }: DialogProps) {
+export function Dialog({ open, title, onClose, closeOnBackdrop = true, children }: DialogProps) {
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
 
@@ -26,8 +28,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
             className="dialog"
             aria-labelledby={titleId}
             onClose={onClose}
-            // Karartılmış alana tıklamak pencereyi kapatır
-            onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+            onClick={(e) => { if (closeOnBackdrop && e.target === e.currentTarget) onClose(); }}
         >
             {open && (
                 <div className="dialog-body">

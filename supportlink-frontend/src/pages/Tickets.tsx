@@ -1,297 +1,331 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getErrorMessage } from '../api/errors';
-import { assignTicket, createTicket, deleteTicket, getTickets, updateTicketStatus } from '../api/ticketsApi';
+import { assignTicket, getTickets, updateTicketStatus } from '../api/ticketsApi';
 import {
-    priorities, priorityHints, priorityLabels, statuses, statusLabels,
-    type AssigneeDto, type PagedResult, type TicketDto, type TicketPriority, type TicketStatus,
-    ticketRef,
+    priorities, priorityLabels, statuses, statusLabels, ticketLimits, ticketRef,
+    type AssigneeDto, type PagedResult, type StaffTicketSummaryDto, type TicketDto, type TicketGroup,
+    type TicketStatus, type TicketView,
 } from '../api/types';
 import { getAssignees } from '../api/usersApi';
-import { useAuth } from '../auth/useAuth';
+import { NewTicketDialog } from '../components/NewTicketDialog';
+import { SkeletonRows } from '../components/Skeleton';
 import { SlaStatus } from '../components/SlaStatus';
+import { usePanelContext } from '../hooks/usePanelContext';
+import { useToast } from '../hooks/useToast';
 import { paths } from '../routes';
-import { formatDateTime } from '../utils/format';
+import { formatDateTime, formatRelative } from '../utils/format';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 300;
 
-interface Stats {
-    total: number;
-    open: number;
-    inProgress: number;
-    critical: number;
+// Özet kartları (?kart=atanmamis)
+interface Card {
+    key: string;
+    label: string;
+    view: TicketView;
+    count: (s: StaffTicketSummaryDto) => number;
+    empty: string;
 }
 
+const cards: Card[] = [
+    { key: 'atanmamis', label: 'Atanmamış', view: 'Unassigned', count: (s) => s.unassigned, empty: 'Devam eden her talebin bir sorumlusu var.' },
+    { key: 'sla', label: 'SLA’sı aşan', view: 'Breached', count: (s) => s.breached, empty: 'SLA süresini aşan talep yok.' },
+    { key: 'bana', label: 'Bana atanan', view: 'Mine', count: (s) => s.mine, empty: 'Size atanmış devam eden talep yok.' },
+    { key: 'yanit', label: 'Yanıt bekleyen', view: 'AwaitingStaff', count: (s) => s.awaitingStaff, empty: 'Yanıtınızı bekleyen talep yok.' },
+];
+
+// Durum çipleri (?durum=biten); varsayılan "Devam eden"
+const chips: { key: string; label: string; group?: TicketGroup; empty: string }[] = [
+    { key: 'devam', label: 'Devam eden', group: 'Active', empty: 'Devam eden talep yok.' },
+    { key: 'biten', label: 'Biten', group: 'Done', empty: 'Henüz biten talep yok.' },
+    { key: 'tumu', label: 'Tümü', empty: 'Henüz talep yok. Müşterileriniz destek sayfanızdan talep açtığında burada görünür.' },
+];
+
+type ListResult = { key: string; error?: string };
+
+// Panel ana sayfası: özet kartları + talep listesi
 export default function Tickets() {
-    const { isAdmin, isStaff } = useAuth();
+    const toast = useToast();
+    const { summary, refreshSummary } = usePanelContext();
+    const [params, setParams] = useSearchParams();
 
-    // Liste, filtre ve sayfalama
-    const [data, setData] = useState<PagedResult<TicketDto> | null>(null);
-    const [statusFilter, setStatusFilter] = useState<TicketStatus | ''>('');
-    const [priorityFilter, setPriorityFilter] = useState<TicketPriority | ''>('');
-    const [page, setPage] = useState(1);
-    const [reloadKey, setReloadKey] = useState(0);
-    const [stats, setStats] = useState<Stats | null>(null);
-    const [users, setUsers] = useState<AssigneeDto[]>([]);
-    const [busyId, setBusyId] = useState<string | null>(null);
+    // Bütün seçimler adreste tutulur; sayfa yenilenince ya da link paylaşılınca kaybolmaz
+    const card = cards.find((c) => c.key === params.get('kart'));
+    const chip = chips.find((c) => c.key === params.get('durum')) ?? chips[0];
+    const priority = priorities.find((p) => p === params.get('oncelik'));
+    const search = (params.get('ara') ?? '').slice(0, ticketLimits.titleMax);
+    const page = Math.max(1, Math.trunc(Number(params.get('sayfa'))) || 1);
 
-    // Yeni bilet formu
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [priority, setPriority] = useState<TicketPriority>('Normal');
-    const [submitting, setSubmitting] = useState(false);
+    // Kartlar yalnızca devam eden talepleri kapsar; kart seçiliyken çip de "Devam eden"dir
+    const view = card?.view;
+    const group = card ? undefined : chip.group;
+    const activeChip = card ? 'devam' : chip.key;
 
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
-
-    const reload = () => setReloadKey((k) => k + 1);
-
-    // Bilet listesi
-    useEffect(() => {
-        let cancelled = false;
-        getTickets({
-            status: statusFilter || undefined,
-            priority: priorityFilter || undefined,
-            page,
-            pageSize: PAGE_SIZE,
-        })
-            .then((result) => { if (!cancelled) setData(result); })
-            .catch((err) => { if (!cancelled) setError(getErrorMessage(err, 'Biletler yüklenemedi.')); });
-        return () => { cancelled = true; };
-    }, [statusFilter, priorityFilter, page, reloadKey]);
-
-    // İstatistikler: sunucudan sayım (sayfadaki kayıtlardan değil)
-    useEffect(() => {
-        let cancelled = false;
-        const count = (query: Parameters<typeof getTickets>[0]) =>
-            getTickets({ ...query, page: 1, pageSize: 1 }).then((r) => r.totalCount);
-
-        Promise.all([count({}), count({ status: 'Open' }), count({ status: 'InProgress' }), count({ priority: 'Critical' })])
-            .then(([total, open, inProgress, critical]) => {
-                if (!cancelled) setStats({ total, open, inProgress, critical });
-            })
-            .catch(() => { /* İstatistik hatası listeyi engellemesin */ });
-        return () => { cancelled = true; };
-    }, [reloadKey]);
-
-    // Destek ekibi: atama listesi (yalnızca Admin/Agent; müşteriler listelenmez)
-    useEffect(() => {
-        if (!isStaff) return;
-        let cancelled = false;
-        getAssignees()
-            .then((result) => { if (!cancelled) setUsers(result); })
-            .catch(() => { /* Atama listesi boş kalır */ });
-        return () => { cancelled = true; };
-    }, [isStaff]);
-
-    const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.username])), [users]);
-
-    const handleCreate = async (e: FormEvent) => {
-        e.preventDefault();
-        setError(''); setSuccess('');
-        setSubmitting(true);
-        try {
-            await createTicket({ title, description, priority });
-            setTitle(''); setDescription(''); setPriority('Normal');
-            setSuccess('Talebiniz oluşturuldu.');
-            setPage(1);
-            reload();
-        } catch (err) {
-            setError(getErrorMessage(err, 'Bilet oluşturulamadı.'));
-        } finally {
-            setSubmitting(false);
+    // Arama kutusu anında güncellenir; adres (ve istek) kısa bir beklemeden sonra
+    const [searchText, setSearchText] = useState(search);
+    const [seenSearch, setSeenSearch] = useState(search);
+    const [writtenSearch, setWrittenSearch] = useState(search);
+    if (search !== seenSearch) {
+        setSeenSearch(search);
+        // Adres başka yerden değiştiyse (ör. menüden "Talepler") kutu da ona uyar
+        if (search !== writtenSearch) {
+            setSearchText(search);
+            setWrittenSearch(search);
         }
+    }
+
+    const [result, setResult] = useState<ListResult | null>(null);
+    const [lastData, setLastData] = useState<PagedResult<TicketDto> | null>(null);
+    const [version, setVersion] = useState(0);
+    const [assignees, setAssignees] = useState<AssigneeDto[]>([]);
+    const [busyId, setBusyId] = useState<string | null>(null);
+    const [newOpen, setNewOpen] = useState(false);
+
+    const queryKey = [view, group, priority, search, page, version].join('|');
+    const loading = result?.key !== queryKey;
+    const error = loading ? '' : result?.error ?? '';
+    // Yeni sayfa yüklenirken önceki liste soluk olarak görünmeye devam eder
+    const shown = error ? null : lastData;
+
+    const updateParams = (changes: Record<string, string | null>) => {
+        setParams((prev) => {
+            const next = new URLSearchParams(prev);
+            for (const [k, v] of Object.entries(changes)) {
+                if (v) next.set(k, v); else next.delete(k);
+            }
+            return next;
+        }, { replace: true, preventScrollReset: true });
     };
 
-    // Admin işlemleri için ortak sarmalayıcı
-    const runAdminAction = async (ticketId: string, action: () => Promise<unknown>, successMessage: string) => {
-        setError(''); setSuccess('');
+    const reload = () => {
+        setVersion((v) => v + 1);
+        refreshSummary();
+    };
+
+    useEffect(() => {
+        let cancelled = false;
+        getTickets({ view, group, priority, search: search || undefined, sort: 'Activity', page, pageSize: PAGE_SIZE })
+            .then((data) => {
+                if (cancelled) return;
+                // Son sayfadaki son talep listeden çıktıysa var olan son sayfaya dön
+                if (data.items.length === 0 && page > 1) {
+                    setParams((prev) => {
+                        const next = new URLSearchParams(prev);
+                        if (data.totalPages > 1) next.set('sayfa', String(data.totalPages)); else next.delete('sayfa');
+                        return next;
+                    }, { replace: true });
+                    return;
+                }
+                setResult({ key: queryKey });
+                setLastData(data);
+            })
+            .catch((err) => {
+                if (!cancelled) setResult({ key: queryKey, error: getErrorMessage(err, 'Talepler yüklenemedi.') });
+            });
+        return () => { cancelled = true; };
+    }, [view, group, priority, search, page, queryKey, setParams]);
+
+    // Yazmayı bırakınca aramayı adrese yaz (sayfa başa döner)
+    useEffect(() => {
+        const term = searchText.trim();
+        if (term === search) return;
+        const timer = window.setTimeout(() => {
+            setWrittenSearch(term);
+            setParams((prev) => {
+                const next = new URLSearchParams(prev);
+                if (term) next.set('ara', term); else next.delete('ara');
+                next.delete('sayfa');
+                return next;
+            }, { replace: true, preventScrollReset: true });
+        }, SEARCH_DELAY_MS);
+        return () => window.clearTimeout(timer);
+    }, [searchText, search, setParams]);
+
+    useEffect(() => {
+        let cancelled = false;
+        getAssignees()
+            .then((list) => { if (!cancelled) setAssignees(list); })
+            .catch(() => { /* Atama listesi yalnızca mevcut sorumluyu gösterir */ });
+        return () => { cancelled = true; };
+    }, []);
+
+    const clearFilters = () => {
+        setSearchText('');
+        setWrittenSearch('');
+        setParams({}, { replace: true });
+    };
+
+    const runAction = async (ticketId: string, action: () => Promise<unknown>, message: string) => {
         setBusyId(ticketId);
         try {
             await action();
-            setSuccess(successMessage);
+            toast.show(message);
             reload();
         } catch (err) {
-            setError(getErrorMessage(err, 'İşlem başarısız oldu.'));
+            toast.show(getErrorMessage(err, 'İşlem başarısız oldu.'), 'error');
         } finally {
             setBusyId(null);
         }
     };
 
-    const handleStatusChange = (ticket: TicketDto, status: TicketStatus) =>
-        runAdminAction(ticket.id, () => updateTicketStatus(ticket.id, status), `Durum "${statusLabels[status]}" olarak güncellendi.`);
+    const handleStatus = (t: TicketDto, status: TicketStatus) =>
+        void runAction(t.id, () => updateTicketStatus(t.id, status),
+            `${ticketRef(t.number)} durumu "${statusLabels[status]}" oldu.`);
 
-    const handleAssign = (ticket: TicketDto, userId: string) =>
-        runAdminAction(ticket.id, () => assignTicket(ticket.id, userId || null),
-            userId ? `Bilet ${userNames.get(userId) ?? ''} kullanıcısına atandı.` : 'Atama kaldırıldı.');
-
-    const handleDelete = (ticket: TicketDto) => {
-        if (!window.confirm(`"${ticket.title}" bileti silinsin mi?`)) return;
-        void runAdminAction(ticket.id, () => deleteTicket(ticket.id), 'Bilet silindi.');
+    const handleAssign = (t: TicketDto, userId: string) => {
+        const name = assignees.find((a) => a.id === userId)?.username ?? '';
+        void runAction(t.id, () => assignTicket(t.id, userId || null),
+            userId ? `${ticketRef(t.number)} ${name} kullanıcısına atandı.` : `${ticketRef(t.number)} ataması kaldırıldı.`);
     };
 
-    const changeFilter = (apply: () => void) => {
-        apply();
-        setPage(1);
+    const handleCreated = () => {
+        setNewOpen(false);
+        toast.show('Talep oluşturuldu.');
+        // Yeni talep listenin başında görünsün
+        clearFilters();
+        reload();
     };
 
-    const columnCount = 4 + (isStaff ? 1 : 0) + (isAdmin ? 1 : 0);
+    const staff = summary?.staff ?? null;
+    const canClear = !!card || !!priority || !!search || chip !== chips[0];
+    const emptyText = search || priority
+        ? 'Aramanıza ve filtrelerinize uyan talep yok.'
+        : (card ?? chip).empty;
 
     return (
         <>
-            {error && <div className="alert alert-error" role="alert">{error}</div>}
-            {success && <div className="alert alert-success" role="status">{success}</div>}
+            <div className="panel-head">
+                <h1 className="panel-title">Talepler</h1>
+                <button type="button" className="btn-primary btn-auto" onClick={() => setNewOpen(true)}>Yeni talep</button>
+            </div>
 
-            <div className="dashboard-grid">
-                {/* SOL SÜTUN: Bilet Oluşturma Formu */}
-                <div className="card card-muted">
-                    <h3 className="card-title">Yeni Talep Oluştur</h3>
-                    <p className="card-subtitle">Sorununuzu detaylı bir şekilde açıklayın.</p>
-
-                    <form onSubmit={handleCreate} className="form-stack">
-                        <div>
-                            <label className="input-label" htmlFor="title">Konu / Başlık</label>
-                            <input id="title" className="input-field" placeholder="Kısa bir özet yazın"
-                                value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required />
-                        </div>
-                        <div>
-                            <label className="input-label" htmlFor="description">Detaylı Açıklama</label>
-                            <textarea id="description" className="textarea-field" placeholder="Problemi veya talebi detaylandırın..."
-                                rows={4} value={description} onChange={(e) => setDescription(e.target.value)} required />
-                        </div>
-                        <div>
-                            <label className="input-label" htmlFor="priority">Öncelik Durumu</label>
-                            <select id="priority" className="select-field" value={priority}
-                                onChange={(e) => setPriority(e.target.value as TicketPriority)}>
-                                {priorities.map((p) => (
-                                    <option key={p} value={p}>{priorityLabels[p]} ({priorityHints[p]})</option>
-                                ))}
-                            </select>
-                        </div>
-                        <button type="submit" className="btn-primary" disabled={submitting}>
-                            {submitting ? 'Gönderiliyor...' : 'Talebi Gönder'}
+            <div className="ph-filters" role="group" aria-label="Özet kartları">
+                {cards.map((c) => {
+                    const count = staff ? c.count(staff) : null;
+                    const selected = card?.key === c.key;
+                    return (
+                        <button key={c.key} type="button" aria-pressed={selected}
+                            className={`ph-filter${selected ? ' active' : ''}${c.view === 'Breached' && count ? ' needs-attention' : ''}`}
+                            // Seçili karta yeniden tıklamak filtreyi kaldırır
+                            onClick={() => updateParams({ kart: selected ? null : c.key, durum: null, sayfa: null })}>
+                            <span className="ph-filter-label">{c.label}</span>
+                            <span className="ph-filter-count">{count ?? '–'}</span>
                         </button>
-                    </form>
+                    );
+                })}
+            </div>
+
+            <section className="card card-flush" aria-label="Talep listesi">
+                <div className="tl-toolbar">
+                    <div className="chips" role="group" aria-label="Durum">
+                        {chips.map((c) => (
+                            <button key={c.key} type="button" className="chip" aria-pressed={activeChip === c.key}
+                                onClick={() => updateParams({ kart: null, durum: c === chips[0] ? null : c.key, sayfa: null })}>
+                                {c.label}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="ph-search">
+                        <svg className="ph-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
+                            <path d="m14 14 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                        <label htmlFor="panelSearch" className="sr-only">Taleplerde ara</label>
+                        <input id="panelSearch" type="search" className="ph-search-input" placeholder="Konu ya da talep numarası"
+                            maxLength={ticketLimits.titleMax} value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+                    </div>
+                    <select className="select-field select-sm" aria-label="Öncelik filtresi" value={priority ?? ''}
+                        onChange={(e) => updateParams({ oncelik: e.target.value || null, sayfa: null })}>
+                        <option value="">Tüm öncelikler</option>
+                        {priorities.map((p) => <option key={p} value={p}>{priorityLabels[p]}</option>)}
+                    </select>
                 </div>
 
-                {/* SAĞ SÜTUN: İstatistikler ve Tablo */}
-                <div>
-                    <div className="stats-grid">
-                        <StatCard label={isStaff ? 'Toplam Talep' : 'Taleplerim'} value={stats?.total} />
-                        <StatCard label="Açık" value={stats?.open} tone="primary" />
-                        <StatCard label="İşlemde" value={stats?.inProgress} tone="warning" />
-                        <StatCard label="Kritik Seviye" value={stats?.critical} tone="danger" />
+                {error && (
+                    <div className="alert alert-error ph-alert" role="alert">
+                        {error}{' '}
+                        <button type="button" className="link-button" onClick={reload}>Tekrar dene</button>
                     </div>
+                )}
 
-                    <div className="card card-flush">
-                        <div className="table-toolbar">
-                            <h3 className="card-title">{isStaff ? 'Şirket Talepleri' : 'Taleplerim'}</h3>
-                            <div className="filters">
-                                <select className="select-field select-sm" aria-label="Durum filtresi" value={statusFilter}
-                                    onChange={(e) => changeFilter(() => setStatusFilter(e.target.value as TicketStatus | ''))}>
-                                    <option value="">Tüm durumlar</option>
-                                    {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
-                                </select>
-                                <select className="select-field select-sm" aria-label="Öncelik filtresi" value={priorityFilter}
-                                    onChange={(e) => changeFilter(() => setPriorityFilter(e.target.value as TicketPriority | ''))}>
-                                    <option value="">Tüm öncelikler</option>
-                                    {priorities.map((p) => <option key={p} value={p}>{priorityLabels[p]}</option>)}
-                                </select>
-                            </div>
-                        </div>
+                {!shown && loading && <SkeletonRows rows={6} label="Talepler yükleniyor" />}
 
-                        <div className="table-scroll">
-                            <table className="modern-table">
-                                <thead>
-                                    <tr>
-                                        <th>Bilet</th>
-                                        <th>Öncelik</th>
-                                        <th>Durum</th>
-                                        <th>SLA</th>
-                                        {isStaff && <th>Atanan</th>}
-                                        {isAdmin && <th aria-label="İşlemler" />}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data === null ? (
-                                        <tr><td colSpan={columnCount} className="table-empty">Yükleniyor...</td></tr>
-                                    ) : data.items.length === 0 ? (
-                                        <tr><td colSpan={columnCount} className="table-empty">Bu kriterlere uygun bilet bulunmuyor.</td></tr>
-                                    ) : (
-                                        data.items.map((t) => (
-                                            <tr key={t.id} className={busyId === t.id ? 'row-busy' : undefined}>
-                                                <td>
-                                                    <Link to={paths.ticketDetail(t.id)} className="cell-title cell-link"><span className="ticket-ref">{ticketRef(t.number)}</span>{t.title}</Link>
-                                                    <div className="cell-description">{t.description}</div>
-                                                    <div className="cell-meta">
-                                                        {isStaff && t.createdByUsername ? `${t.createdByUsername}, ` : ''}{formatDateTime(t.createdAt)}
-                                                    </div>
-                                                </td>
-                                                <td><span className={`badge priority-${t.priority}`}>{priorityLabels[t.priority]}</span></td>
-                                                <td>
-                                                    {isStaff ? (
-                                                        <select className="select-field select-sm" aria-label="Durumu değiştir"
-                                                            value={t.status} disabled={busyId === t.id}
-                                                            onChange={(e) => handleStatusChange(t, e.target.value as TicketStatus)}>
-                                                            {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
-                                                        </select>
-                                                    ) : (
-                                                        <span className={`badge status-${t.status}`}>{statusLabels[t.status]}</span>
-                                                    )}
-                                                </td>
-                                                <td><SlaStatus ticket={t} /></td>
-                                                {isStaff && (
-                                                    <td>
-                                                        <select className="select-field select-sm" aria-label="Bileti ata"
-                                                            value={t.assignedToUserId ?? ''} disabled={busyId === t.id}
-                                                            onChange={(e) => handleAssign(t, e.target.value)}>
-                                                            <option value="">— Atanmamış —</option>
-                                                            {users.filter((u) => u.isActive || u.id === t.assignedToUserId).map((u) => (
-                                                                <option key={u.id} value={u.id}>{u.username}</option>
-                                                            ))}
-                                                        </select>
-                                                    </td>
-                                                )}
-                                                {isAdmin && (
-                                                    <td className="cell-actions">
-                                                        <button type="button" className="btn-danger btn-sm" disabled={busyId === t.id}
-                                                            onClick={() => handleDelete(t)}>
-                                                            Sil
-                                                        </button>
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {data && data.totalPages > 1 && (
-                            <div className="pagination">
-                                <span className="text-muted">
-                                    Toplam {data.totalCount} bilet · Sayfa {data.page} / {data.totalPages}
-                                </span>
-                                <div className="pagination-buttons">
-                                    <button type="button" className="btn-secondary btn-sm" disabled={page <= 1}
-                                        onClick={() => setPage((p) => p - 1)}>Önceki</button>
-                                    <button type="button" className="btn-secondary btn-sm" disabled={page >= data.totalPages}
-                                        onClick={() => setPage((p) => p + 1)}>Sonraki</button>
-                                </div>
-                            </div>
+                {shown && shown.items.length === 0 && !loading && (
+                    <div className="ph-empty">
+                        <p>{emptyText}</p>
+                        {canClear && (
+                            <button type="button" className="btn-secondary" onClick={clearFilters}>Devam eden taleplere dön</button>
                         )}
                     </div>
-                </div>
-            </div>
+                )}
+
+                {shown && shown.items.length > 0 && (
+                    <ul className={`ph-rows${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+                        {shown.items.map((t) => (
+                            <TicketRow key={t.id} ticket={t} assignees={assignees} busy={busyId === t.id}
+                                onStatus={(s) => handleStatus(t, s)} onAssign={(id) => handleAssign(t, id)} />
+                        ))}
+                    </ul>
+                )}
+
+                {shown && shown.totalPages > 1 && (
+                    <div className="pagination">
+                        <span className="text-muted">{shown.totalCount} talep, sayfa {shown.page} / {shown.totalPages}</span>
+                        <div className="pagination-buttons">
+                            <button type="button" className="btn-secondary btn-sm" disabled={page <= 1}
+                                onClick={() => updateParams({ sayfa: page > 2 ? String(page - 1) : null })}>Önceki</button>
+                            <button type="button" className="btn-secondary btn-sm" disabled={page >= shown.totalPages}
+                                onClick={() => updateParams({ sayfa: String(page + 1) })}>Sonraki</button>
+                        </div>
+                    </div>
+                )}
+            </section>
+
+            <NewTicketDialog open={newOpen} onClose={() => setNewOpen(false)} onCreated={handleCreated} />
         </>
     );
 }
 
-function StatCard({ label, value, tone }: { label: string; value: number | undefined; tone?: 'primary' | 'warning' | 'danger' }) {
+interface TicketRowProps {
+    ticket: TicketDto;
+    assignees: AssigneeDto[];
+    busy: boolean;
+    onStatus: (status: TicketStatus) => void;
+    onAssign: (userId: string) => void;
+}
+
+function TicketRow({ ticket: t, assignees, busy, onStatus, onAssign }: TicketRowProps) {
+    const isActive = t.status === 'Open' || t.status === 'InProgress';
+    const options = assignees.filter((u) => u.isActive || u.id === t.assignedToUserId);
+    // Mevcut sorumlu listede yoksa (ör. liste yüklenemedi) yine de adıyla görünsün
+    const missing = t.assignedToUserId && !options.some((u) => u.id === t.assignedToUserId);
+    const ref = ticketRef(t.number);
+
     return (
-        <div className={`stat-card${tone ? ` stat-${tone}` : ''}`}>
-            <div className="stat-label">{label}</div>
-            <div className="stat-value">{value ?? '—'}</div>
-        </div>
+        <li className={`tl-row${t.isSlaBreached ? ' is-breached' : ''}${busy ? ' is-busy' : ''}`}>
+            <div className="tl-main">
+                <Link to={paths.ticketDetail(t.id)} className="tl-title">
+                    <span className="ticket-ref">{ref}</span>{t.title}
+                </Link>
+                <div className="tl-meta">
+                    {t.createdByUsername && <span>{t.createdByUsername}</span>}
+                    <time dateTime={t.lastActivityAt} title={formatDateTime(t.lastActivityAt)}>{formatRelative(t.lastActivityAt)}</time>
+                    {isActive && !t.lastPublicReplyByStaff && <span className="tl-awaiting">Yanıt bekliyor</span>}
+                </div>
+            </div>
+            <div><span className={`badge priority-${t.priority}`}>{priorityLabels[t.priority]}</span></div>
+            <div className="tl-sla"><SlaStatus ticket={t} /></div>
+            <select className="select-field select-sm" aria-label={`${ref} durumu`} value={t.status} disabled={busy}
+                onChange={(e) => onStatus(e.target.value as TicketStatus)}>
+                {statuses.map((s) => <option key={s} value={s}>{statusLabels[s]}</option>)}
+            </select>
+            <select className="select-field select-sm" aria-label={`${ref} sorumlusu`} value={t.assignedToUserId ?? ''} disabled={busy}
+                onChange={(e) => onAssign(e.target.value)}>
+                <option value="">Atanmamış</option>
+                {missing && <option value={t.assignedToUserId ?? ''}>{t.assignedToUsername ?? 'Atanmış'}</option>}
+                {options.map((u) => <option key={u.id} value={u.id}>{u.username}</option>)}
+            </select>
+        </li>
     );
 }

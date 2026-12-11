@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SupportLink.Application.Common.Interfaces;
+using SupportLink.Application.Tickets.Common;
 using SupportLink.Domain.Enums;
 
 namespace SupportLink.Application.Tickets.Queries.GetTicketSummary;
@@ -31,10 +32,21 @@ public sealed class GetTicketSummaryQueryHandler : IRequestHandler<GetTicketSumm
             t => (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress) && t.LastPublicReplyByStaff,
             cancellationToken);
 
+        StaffTicketSummaryDto? staff = null;
+        if (_currentUser.IsStaff)
+        {
+            Task<int> CountView(TicketView view) =>
+                query.WhereView(view, _currentUser.UserId).CountAsync(cancellationToken);
+
+            staff = new StaffTicketSummaryDto(
+                await CountView(TicketView.Unassigned), await CountView(TicketView.Breached),
+                await CountView(TicketView.Mine), await CountView(TicketView.AwaitingStaff));
+        }
+
         int Count(TicketStatus status) => byStatus.GetValueOrDefault(status);
 
         return new TicketSummaryDto(
             Count(TicketStatus.Open), Count(TicketStatus.InProgress),
-            Count(TicketStatus.Resolved), Count(TicketStatus.Closed), awaitingCustomer);
+            Count(TicketStatus.Resolved), Count(TicketStatus.Closed), awaitingCustomer, staff);
     }
 }

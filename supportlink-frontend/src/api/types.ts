@@ -90,6 +90,8 @@ export interface TicketDto {
 
 // Active: Açık + İşlemde, Replied: devam eden ve destek yanıtlamış, Done: Çözüldü + Kapalı
 export type TicketGroup = 'Active' | 'Replied' | 'Done';
+// Panelin özet kartları (yalnızca destek ekibi): hepsi devam eden talepleri kapsar
+export type TicketView = 'Unassigned' | 'Breached' | 'Mine' | 'AwaitingStaff';
 export type TicketSort = 'Created' | 'Activity';
 
 export interface TicketSummaryDto {
@@ -99,6 +101,15 @@ export interface TicketSummaryDto {
     closed: number;
     // Devam eden ve son açık mesajı destek ekibinden gelen talepler
     awaitingCustomer: number;
+    // Panelin kart sayıları; müşteride null
+    staff: StaffTicketSummaryDto | null;
+}
+
+export interface StaffTicketSummaryDto {
+    unassigned: number;
+    breached: number;
+    mine: number;
+    awaitingStaff: number;
 }
 
 export const ticketLimits = {
@@ -120,6 +131,7 @@ export interface TicketQuery {
     status?: TicketStatus;
     priority?: TicketPriority;
     group?: TicketGroup;
+    view?: TicketView;
     search?: string;
     sort?: TicketSort;
     page?: number;
